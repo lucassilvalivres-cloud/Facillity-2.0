@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101c35">
+<title>FACILLITY 2.0</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f2f5fa;color:#17243b}
+header{background:#101c35;color:white;padding:30px 20px;text-align:center}
+header h1{letter-spacing:2px}
+header p{color:#c8d5ed}
+main{max-width:600px;margin:25px auto;padding:15px}
+.card{background:white;padding:22px;border-radius:14px;margin-bottom:18px;box-shadow:0 3px 14px #0001}
+input,button{width:100%;padding:14px;margin-top:12px;border-radius:9px;font-size:16px}
+input{border:1px solid #ccd5e2}
+button{border:none;background:#1769e0;color:white;font-weight:bold}
+.item{background:#eaf1ff;padding:14px;border-radius:9px;margin-top:12px}
+footer{text-align:center;padding:25px;color:#69758a}
+</style>
+</head>
+<body>
+<header>
+<h1>FACILLITY 2.0</h1>
+<p>Facilitando oportunidades e conexões</p>
+</header>
+<main>
+<section class="card">
+<h2>Bem-vindo ao FACILLITY</h2>
+<p>Encontre oportunidades e divulgue gratuitamente.</p>
+</section>
+<section class="card">
+<h2>Divulgação gratuita</h2>
+<p>Cadastre sua oportunidade:</p>
+<input id="nome" placeholder="Seu nome">
+<input id="titulo" placeholder="Título da divulgação">
+<input id="descricao" placeholder="Descreva sua divulgação">
+<button onclick="publicar()">Publicar</button>
+</section>
+<section class="card">
+<h2>Oportunidades publicadas</h2>
+<div id="lista">Nenhuma divulgação cadastrada.</div>
+</section>
+</main>
+<footer>FACILLITY 2.0 © 2026</footer>
+<script>
+function publicar(){
+const nome=document.getElementById('nome').value.trim();
+const titulo=document.getElementById('titulo').value.trim();
+const descricao=document.getElementById('descricao').value.trim();
+if(!nome||!titulo||!descricao){
+alert('Preencha todos os campos.');
+return;
+}
+const lista=document.getElementById('lista');
+if(lista.textContent==='Nenhuma divulgação cadastrada.'){
+lista.textContent='';
+}
+const item=document.createElement('div');
+item.className='item';
+const h=document.createElement('h3');
+h.textContent=titulo;
+const p=document.createElement('p');
+p.textContent=descricao;
+const autor=document.createElement('small');
+autor.textContent='Publicado por: '+nome;
+item.append(h,p,autor);
+lista.prepend(item);
+document.getElementById('nome').value='';
+document.getElementById('titulo').value='';
+document.getElementById('descricao').value='';
+}
+</script>
+</body>
+</html>
