@@ -4,300 +4,216 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#101c35">
+<meta name="theme-color" content="#10243a">
 <title>FACILLITY 2.0</title>
-
 <style>
 *{box-sizing:border-box}
-
-body{
-margin:0;
-font-family:Arial,sans-serif;
-background:#f2f5fa;
-color:#17243b;
-}
-
-header{
-background:#101c35;
-color:white;
-padding:30px 20px;
-text-align:center;
-}
-
-header h1{letter-spacing:2px}
-header p{color:#c8d5ed}
-
-main{
-max-width:600px;
-margin:25px auto;
-padding:15px;
-}
-
-.card{
-background:white;
-padding:22px;
-border-radius:14px;
-margin-bottom:18px;
-box-shadow:0 3px 14px #0001;
-}
-
-input,textarea,button{
-width:100%;
-padding:14px;
-margin-top:12px;
-border-radius:9px;
-font-size:16px;
-}
-
-input,textarea{
-border:1px solid #ccd5e2;
-}
-
-textarea{
-min-height:100px;
-resize:vertical;
-}
-
-button{
-border:none;
-background:#1769e0;
-color:white;
-font-weight:bold;
-cursor:pointer;
-}
-
-.item{
-background:#eaf1ff;
-padding:14px;
-border-radius:9px;
-margin-top:15px;
-}
-
-.item img,.item video{
-width:100%;
-border-radius:9px;
-margin-top:12px;
-}
-
-small{
-display:block;
-margin-top:10px;
-color:#52617a;
-}
-
-footer{
-text-align:center;
-padding:25px;
-color:#69758a;
-}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f4f8;color:#17283b}
+header{background:#10243a;color:white;padding:25px 18px;text-align:center}
+header h1{margin:0;font-size:30px;letter-spacing:2px}
+header p{margin:8px 0 0;color:#cbd7e4}
+main{max-width:750px;margin:22px auto;padding:0 14px}
+.card{background:white;padding:20px;border-radius:14px;margin-bottom:18px;box-shadow:0 3px 12px #0000000d}
+h2{font-size:20px;margin-top:0}
+input,textarea{width:100%;padding:13px;margin:7px 0 13px;border:1px solid #ccd5df;border-radius:8px;font-size:15px}
+textarea{min-height:90px;resize:vertical}
+button{background:#1264a3;color:white;border:0;border-radius:8px;padding:13px 18px;font-size:15px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+.item{border-top:1px solid #e2e7ed;padding:16px 0}
+.item h3{margin:5px 0}
+.item p{white-space:pre-wrap}
+.item small{color:#718096}
+.media{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+.media img,.media video{width:100%;max-height:250px;object-fit:contain;background:#111;border-radius:8px}
+.delete{background:#b83232;margin-top:12px;padding:9px 13px}
+.empty{color:#718096;text-align:center;padding:20px}
+footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 </style>
 </head>
-
 <body>
 
 <header>
 <h1>FACILLITY 2.0</h1>
-<p>Facilitando oportunidades e conexões</p>
+<p>Conectando oportunidades</p>
 </header>
 
 <main>
-
 <section class="card">
-<h2>Bem-vindo ao FACILLITY</h2>
-<p>Encontre oportunidades e divulgue gratuitamente.</p>
-</section>
+<h2>Publicar oportunidade</h2>
 
-<section class="card">
-<h2>Divulgação gratuita</h2>
-<p>Cadastre sua oportunidade:</p>
+<form id="form">
+<label>Seu nome</label>
+<input id="nome" required placeholder="Digite seu nome">
 
-<input id="nome" placeholder="Seu nome">
+<label>Título da oportunidade</label>
+<input id="titulo" required placeholder="Ex.: Procuro profissional">
 
-<input id="titulo" placeholder="Título da divulgação">
+<label>Descrição</label>
+<textarea id="descricao" required placeholder="Descreva sua oportunidade..."></textarea>
 
-<textarea id="descricao" placeholder="Descreva sua divulgação"></textarea>
+<label>Adicionar fotos ou vídeos</label>
+<input id="midias" type="file" accept="image/*,video/*" multiple>
 
-<label>Adicionar fotos ou vídeos:</label>
-<input id="midia" type="file" accept="image/*,video/*" multiple>
-
-<button onclick="publicar()">Publicar</button>
-
+<button id="publicar" type="submit">PUBLICAR</button>
+</form>
 </section>
 
 <section class="card">
 <h2>Oportunidades publicadas</h2>
-<div id="lista">Carregando...</div>
+<div id="lista" class="empty">Carregando publicações...</div>
 </section>
-
 </main>
 
-<footer>FACILLITY 2.0 © 2026</footer>
+<footer>FACILLITY 2.0 — Plataforma de oportunidades</footer>
 
 <script>
 const DB_NAME = "FacillityDB";
 const STORE = "publicacoes";
+let db;
 
 function abrirBanco(){
-return new Promise((resolve,reject)=>{
-const request=indexedDB.open(DB_NAME,1);
-
-request.onupgradeneeded=()=>{
-const db=request.result;
-if(!db.objectStoreNames.contains(STORE)){
-db.createObjectStore(STORE,{
-keyPath:"id",
-autoIncrement:true
-});
-}
-};
-
-request.onsuccess=()=>resolve(request.result);
-request.onerror=()=>reject(request.error);
-});
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open(DB_NAME,1);
+  req.onupgradeneeded=()=>{
+   const banco=req.result;
+   if(!banco.objectStoreNames.contains(STORE)){
+    banco.createObjectStore(STORE,{keyPath:"id",autoIncrement:true});
+   }
+  };
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error);
+ });
 }
 
-async function publicar(){
-
-const nome=document.getElementById("nome").value.trim();
-const titulo=document.getElementById("titulo").value.trim();
-const descricao=document.getElementById("descricao").value.trim();
-
-const arquivos=[...document.getElementById("midia").files];
-
-if(!nome||!titulo||!descricao){
-alert("Preencha todos os campos.");
-return;
+function transacao(modo,acao){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(STORE,modo);
+  const store=tx.objectStore(STORE);
+  const req=acao(store);
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error);
+ });
 }
 
-if(arquivos.length>10){
-alert("Selecione no máximo 10 arquivos.");
-return;
+async function carregar(){
+ try{
+  const dados=await transacao("readonly",s=>s.getAll());
+  mostrar(dados);
+ }catch(e){
+  document.getElementById("lista").textContent=
+  "Não foi possível carregar as publicações.";
+ }
 }
 
-if(arquivos.some(a=>!a.type.startsWith("image/")&&!a.type.startsWith("video/"))){
-alert("Selecione apenas fotos ou vídeos.");
-return;
+function mostrar(dados){
+ const lista=document.getElementById("lista");
+ lista.className="";
+ lista.innerHTML="";
+
+ if(!dados.length){
+  lista.className="empty";
+  lista.textContent="Ainda não existem oportunidades publicadas.";
+  return;
+ }
+
+ dados.sort((a,b)=>b.id-a.id);
+
+ dados.forEach(item=>{
+  const div=document.createElement("article");
+  div.className="item";
+
+  const nome=document.createElement("small");
+  nome.textContent="Publicado por: "+item.nome;
+
+  const titulo=document.createElement("h3");
+  titulo.textContent=item.titulo;
+
+  const descricao=document.createElement("p");
+  descricao.textContent=item.descricao;
+
+  const midias=document.createElement("div");
+  midias.className="media";
+
+  (item.arquivos||[]).forEach(arquivo=>{
+   const url=URL.createObjectURL(arquivo.blob);
+   let elemento;
+
+   if(arquivo.tipo.startsWith("image/")){
+    elemento=document.createElement("img");
+    elemento.alt=arquivo.nome;
+   }else{
+    elemento=document.createElement("video");
+    elemento.controls=true;
+    elemento.playsInline=true;
+   }
+
+   elemento.src=url;
+   midias.appendChild(elemento);
+  });
+
+  const data=document.createElement("small");
+  data.textContent="Publicado em: "+item.data;
+
+  const excluir=document.createElement("button");
+  excluir.className="delete";
+  excluir.textContent="Excluir publicação";
+  excluir.onclick=async()=>{
+   if(confirm("Deseja excluir esta publicação?")){
+    await transacao("readwrite",s=>s.delete(item.id));
+    carregar();
+   }
+  };
+
+  div.append(nome,titulo,descricao,midias,data,document.createElement("br"),excluir);
+  lista.appendChild(div);
+ });
 }
 
-if(arquivos.some(a=>a.size>50*1024*1024)){
-alert("Cada arquivo deve ter no máximo 50 MB.");
-return;
-}
+document.getElementById("form").addEventListener("submit",async e=>{
+ e.preventDefault();
 
-try{
+ const botao=document.getElementById("publicar");
+ botao.disabled=true;
+ botao.textContent="PUBLICANDO...";
 
-const db=await abrirBanco();
+ try{
+  const arquivos=Array.from(document.getElementById("midias").files);
 
-const publicacao={
-nome,
-titulo,
-descricao,
-data:new Date().toLocaleString("pt-BR"),
-arquivos:arquivos.map(a=>({
-nome:a.name,
-tipo:a.type,
-arquivo:a
-}))
-};
+  const dados={
+   nome:document.getElementById("nome").value.trim(),
+   titulo:document.getElementById("titulo").value.trim(),
+   descricao:document.getElementById("descricao").value.trim(),
+   data:new Date().toLocaleString("pt-BR"),
+   arquivos:arquivos.map(file=>({
+    nome:file.name,
+    tipo:file.type,
+    blob:file
+   }))
+  };
 
-await new Promise((resolve,reject)=>{
-const tx=db.transaction(STORE,"readwrite");
-tx.objectStore(STORE).add(publicacao);
-tx.oncomplete=resolve;
-tx.onerror=()=>reject(tx.error);
-});
+  await transacao("readwrite",s=>s.add(dados));
 
-db.close();
+  e.target.reset();
+  await carregar();
+  alert("Publicação realizada com sucesso!");
 
-document.getElementById("nome").value="";
-document.getElementById("titulo").value="";
-document.getElementById("descricao").value="";
-document.getElementById("midia").value="";
-
-await carregarPublicacoes();
-
-alert("Publicação realizada com sucesso!");
-
-}catch(e){
-console.error(e);
-alert("Não foi possível salvar. Verifique o espaço disponível no aparelho.");
-}
-}
-
-async function carregarPublicacoes(){
-
-const lista=document.getElementById("lista");
-
-try{
-
-const db=await abrirBanco();
-
-const publicacoes=await new Promise((resolve,reject)=>{
-const tx=db.transaction(STORE,"readonly");
-const request=tx.objectStore(STORE).getAll();
-request.onsuccess=()=>resolve(request.result);
-request.onerror=()=>reject(request.error);
-});
-
-db.close();
-
-lista.innerHTML="";
-
-if(publicacoes.length===0){
-lista.textContent="Nenhuma divulgação cadastrada.";
-return;
-}
-
-publicacoes.reverse().forEach(p=>{
-
-const item=document.createElement("div");
-item.className="item";
-
-const h=document.createElement("h3");
-h.textContent=p.titulo;
-
-const desc=document.createElement("p");
-desc.textContent=p.descricao;
-
-const autor=document.createElement("small");
-autor.textContent="Publicado por: "+p.nome;
-
-item.append(h,desc,autor);
-
-(p.arquivos||[]).forEach(a=>{
-
-const url=URL.createObjectURL(a.arquivo);
-
-let elemento;
-
-if(a.tipo.startsWith("image/")){
-elemento=document.createElement("img");
-elemento.src=url;
-elemento.alt=a.nome;
-}else if(a.tipo.startsWith("video/")){
-elemento=document.createElement("video");
-elemento.src=url;
-elemento.controls=true;
-elemento.playsInline=true;
-}else{
-return;
-}
-
-item.appendChild(elemento);
-
+ }catch(error){
+  alert("Não foi possível publicar. Verifique o espaço disponível no celular.");
+ }finally{
+  botao.disabled=false;
+  botao.textContent="PUBLICAR";
+ }
 });
 
-lista.appendChild(item);
-
-});
-
-}catch(e){
-console.error(e);
-lista.textContent="Erro ao carregar publicações.";
-}
-}
-
-carregarPublicacoes();
+(async()=>{
+ try{
+  db=await abrirBanco();
+  await carregar();
+ }catch(e){
+  document.getElementById("lista").textContent=
+  "Erro ao iniciar o aplicativo. Tente abrir novamente.";
+ }
+})();
 </script>
 
 </body>
