@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -19,6 +18,7 @@ input,textarea{width:100%;padding:13px;margin:7px 0 13px;border:1px solid #ccd5d
 textarea{min-height:90px;resize:vertical}
 button{background:#1264a3;color:white;border:0;border-radius:8px;padding:13px 18px;font-size:15px;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.5}
+.secondary{background:#536579}
 .item{border-top:1px solid #e2e7ed;padding:16px 0}
 .item h3{margin:5px 0}
 .item p{white-space:pre-wrap}
@@ -27,194 +27,313 @@ button:disabled{opacity:.5}
 .media img,.media video{width:100%;max-height:250px;object-fit:contain;background:#111;border-radius:8px}
 .delete{background:#b83232;margin-top:12px;padding:9px 13px}
 .empty{color:#718096;text-align:center;padding:20px}
+.notice{padding:12px;border-radius:8px;background:#edf4fb;margin:12px 0;color:#234}
+.hidden{display:none!important}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 </style>
 </head>
 <body>
-
 <header>
 <h1>FACILLITY 2.0</h1>
 <p>Conectando oportunidades</p>
 </header>
-
 <main>
-<section class="card">
+<section class="card" id="authCard">
+<h2>Acesse sua conta</h2>
+<div id="authMessage" class="notice hidden" role="status"></div>
+<div id="authForms">
+<form id="loginForm">
+<label for="loginEmail">E-mail</label>
+<input id="loginEmail" type="email" autocomplete="email" required placeholder="Seu e-mail">
+<label for="loginPassword">Senha</label>
+<input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Sua senha">
+<button id="loginButton" type="submit">ENTRAR</button>
+</form>
+<hr>
+<h3>Criar cadastro</h3>
+<form id="signupForm">
+<label for="fullName">Nome completo</label>
+<input id="fullName" required autocomplete="name" placeholder="Seu nome completo">
+<label for="birthDate">Data de nascimento</label>
+<input id="birthDate" type="date" required>
+<label for="signupEmail">E-mail</label>
+<input id="signupEmail" type="email" autocomplete="email" required placeholder="Seu e-mail">
+<label for="phone">Telefone</label>
+<input id="phone" type="tel" autocomplete="tel" required placeholder="DDD + telefone">
+<label for="signupPassword">Senha (mínimo 6 caracteres)</label>
+<input id="signupPassword" type="password" minlength="6" autocomplete="new-password" required placeholder="Crie uma senha">
+<button id="signupButton" type="submit">CRIAR CONTA</button>
+</form>
+</div>
+<div id="signedIn" class="hidden">
+<p id="welcome"></p>
+<div class="actions"><button id="logoutButton" class="secondary" type="button">SAIR DA CONTA</button></div>
+</div>
+</section>
+
+<section class="card hidden" id="publishCard">
 <h2>Publicar oportunidade</h2>
-
-<form id="form">
-<label>Seu nome</label>
-<input id="nome" required placeholder="Digite seu nome">
-
-<label>Título da oportunidade</label>
-<input id="titulo" required placeholder="Ex.: Procuro profissional">
-
-<label>Descrição</label>
-<textarea id="descricao" required placeholder="Descreva sua oportunidade..."></textarea>
-
-<label>Adicionar fotos ou vídeos</label>
-<input id="midias" type="file" accept="image/*,video/*" multiple>
-
-<button id="publicar" type="submit">PUBLICAR</button>
+<form id="publishForm">
+<label for="title">Título da oportunidade</label>
+<input id="title" required maxlength="150" placeholder="Ex.: Procuro profissional">
+<label for="description">Descrição</label>
+<textarea id="description" required maxlength="5000" placeholder="Descreva sua oportunidade..."></textarea>
+<label for="media">Adicionar fotos ou vídeos</label>
+<input id="media" type="file" accept="image/*,video/*" multiple>
+<p><small>Escolha apenas fotos e vídeos que deseja compartilhar publicamente.</small></p>
+<button id="publishButton" type="submit">PUBLICAR</button>
 </form>
 </section>
 
 <section class="card">
 <h2>Oportunidades publicadas</h2>
-<div id="lista" class="empty">Carregando publicações...</div>
+<div id="list" class="empty">Entre na sua conta para visualizar as oportunidades.</div>
 </section>
 </main>
-
 <footer>FACILLITY 2.0 — Plataforma de oportunidades</footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const DB_NAME = "FacillityDB";
-const STORE = "publicacoes";
-let db;
+const SUPABASE_URL = "https://gdxxrbfjkmdmsamajeaj.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_StH_28Wzdu--l_0f5nY5xw_boSpQsmF";
+const BUCKET = "opportunity-media";
+const { createClient } = window.supabase;
+const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-function abrirBanco(){
- return new Promise((resolve,reject)=>{
-  const req=indexedDB.open(DB_NAME,1);
-  req.onupgradeneeded=()=>{
-   const banco=req.result;
-   if(!banco.objectStoreNames.contains(STORE)){
-    banco.createObjectStore(STORE,{keyPath:"id",autoIncrement:true});
-   }
-  };
-  req.onsuccess=()=>resolve(req.result);
-  req.onerror=()=>reject(req.error);
- });
+const $ = id => document.getElementById(id);
+let currentUser = null;
+
+function showMessage(message, isError=false) {
+  const box = $("authMessage");
+  box.textContent = message;
+  box.classList.remove("hidden");
+  box.style.background = isError ? "#fdecec" : "#edf4fb";
+  box.style.color = isError ? "#8a2020" : "#234";
+}
+function clearMessage() {
+  $("authMessage").classList.add("hidden");
+  $("authMessage").textContent = "";
+}
+function setBusy(button, busy, label) {
+  button.disabled = busy;
+  button.textContent = busy ? "AGUARDE..." : label;
+}
+function escapeText(value) {
+  return String(value ?? "");
+}
+function mediaList(value) {
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [value];
+  } catch {
+    return [value];
+  }
+}
+function formatDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString("pt-BR");
 }
 
-function transacao(modo,acao){
- return new Promise((resolve,reject)=>{
-  const tx=db.transaction(STORE,modo);
-  const store=tx.objectStore(STORE);
-  const req=acao(store);
-  req.onsuccess=()=>resolve(req.result);
-  req.onerror=()=>reject(req.error);
- });
+async function updateAuthUI() {
+  const { data } = await sb.auth.getSession();
+  currentUser = data.session?.user ?? null;
+  $("authForms").classList.toggle("hidden", !!currentUser);
+  $("signedIn").classList.toggle("hidden", !currentUser);
+  $("publishCard").classList.toggle("hidden", !currentUser);
+  if (currentUser) {
+    const name = currentUser.user_metadata?.full_name || currentUser.email || "usuário";
+    $("welcome").textContent = "Você está conectado como " + name + ".";
+    await loadOpportunities();
+  } else {
+    $("list").className = "empty";
+    $("list").textContent = "Entre na sua conta para visualizar as oportunidades.";
+  }
 }
 
-async function carregar(){
- try{
-  const dados=await transacao("readonly",s=>s.getAll());
-  mostrar(dados);
- }catch(e){
-  document.getElementById("lista").textContent=
-  "Não foi possível carregar as publicações.";
- }
-}
-
-function mostrar(dados){
- const lista=document.getElementById("lista");
- lista.className="";
- lista.innerHTML="";
-
- if(!dados.length){
-  lista.className="empty";
-  lista.textContent="Ainda não existem oportunidades publicadas.";
-  return;
- }
-
- dados.sort((a,b)=>b.id-a.id);
-
- dados.forEach(item=>{
-  const div=document.createElement("article");
-  div.className="item";
-
-  const nome=document.createElement("small");
-  nome.textContent="Publicado por: "+item.nome;
-
-  const titulo=document.createElement("h3");
-  titulo.textContent=item.titulo;
-
-  const descricao=document.createElement("p");
-  descricao.textContent=item.descricao;
-
-  const midias=document.createElement("div");
-  midias.className="media";
-
-  (item.arquivos||[]).forEach(arquivo=>{
-   const url=URL.createObjectURL(arquivo.blob);
-   let elemento;
-
-   if(arquivo.tipo.startsWith("image/")){
-    elemento=document.createElement("img");
-    elemento.alt=arquivo.nome;
-   }else{
-    elemento=document.createElement("video");
-    elemento.controls=true;
-    elemento.playsInline=true;
-   }
-
-   elemento.src=url;
-   midias.appendChild(elemento);
-  });
-
-  const data=document.createElement("small");
-  data.textContent="Publicado em: "+item.data;
-
-  const excluir=document.createElement("button");
-  excluir.className="delete";
-  excluir.textContent="Excluir publicação";
-  excluir.onclick=async()=>{
-   if(confirm("Deseja excluir esta publicação?")){
-    await transacao("readwrite",s=>s.delete(item.id));
-    carregar();
-   }
-  };
-
-  div.append(nome,titulo,descricao,midias,data,document.createElement("br"),excluir);
-  lista.appendChild(div);
- });
-}
-
-document.getElementById("form").addEventListener("submit",async e=>{
- e.preventDefault();
-
- const botao=document.getElementById("publicar");
- botao.disabled=true;
- botao.textContent="PUBLICANDO...";
-
- try{
-  const arquivos=Array.from(document.getElementById("midias").files);
-
-  const dados={
-   nome:document.getElementById("nome").value.trim(),
-   titulo:document.getElementById("titulo").value.trim(),
-   descricao:document.getElementById("descricao").value.trim(),
-   data:new Date().toLocaleString("pt-BR"),
-   arquivos:arquivos.map(file=>({
-    nome:file.name,
-    tipo:file.type,
-    blob:file
-   }))
-  };
-
-  await transacao("readwrite",s=>s.add(dados));
-
-  e.target.reset();
-  await carregar();
-  alert("Publicação realizada com sucesso!");
-
- }catch(error){
-  alert("Não foi possível publicar. Verifique o espaço disponível no celular.");
- }finally{
-  botao.disabled=false;
-  botao.textContent="PUBLICAR";
- }
+$("loginForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  clearMessage();
+  const button = $("loginButton");
+  setBusy(button, true, "ENTRAR");
+  try {
+    const { error } = await sb.auth.signInWithPassword({
+      email: $("loginEmail").value.trim(),
+      password: $("loginPassword").value
+    });
+    if (error) throw error;
+    $("loginForm").reset();
+    await updateAuthUI();
+    showMessage("Login realizado com sucesso.");
+  } catch (error) {
+    showMessage(error.message || "Não foi possível entrar. Confira seu e-mail e sua senha.", true);
+  } finally {
+    setBusy(button, false, "ENTRAR");
+  }
 });
 
-(async()=>{
- try{
-  db=await abrirBanco();
-  await carregar();
- }catch(e){
-  document.getElementById("lista").textContent=
-  "Erro ao iniciar o aplicativo. Tente abrir novamente.";
- }
-})();
-</script>
+$("signupForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  clearMessage();
+  const button = $("signupButton");
+  setBusy(button, true, "CRIAR CONTA");
+  try {
+    const birthDate = $("birthDate").value;
+    if (birthDate > new Date().toISOString().slice(0,10)) {
+      throw new Error("A data de nascimento não pode ser futura.");
+    }
+    const { data, error } = await sb.auth.signUp({
+      email: $("signupEmail").value.trim(),
+      password: $("signupPassword").value,
+      options: {
+        data: {
+          full_name: $("fullName").value.trim(),
+          birth_date: birthDate,
+          phone: $("phone").value.trim()
+        }
+      }
+    });
+    if (error) throw error;
+    $("signupForm").reset();
+    if (data.session) {
+      await updateAuthUI();
+      showMessage("Cadastro realizado. Sua conta já está conectada.");
+    } else {
+      showMessage("Cadastro iniciado! Confira seu e-mail para confirmar a conta. Depois volte aqui e entre com sua senha.");
+    }
+  } catch (error) {
+    showMessage(error.message || "Não foi possível criar a conta.", true);
+  } finally {
+    setBusy(button, false, "CRIAR CONTA");
+  }
+});
 
+$("logoutButton").addEventListener("click", async () => {
+  const { error } = await sb.auth.signOut();
+  if (error) showMessage(error.message, true);
+  else {
+    await updateAuthUI();
+    showMessage("Você saiu da sua conta.");
+  }
+});
+
+async function loadOpportunities() {
+  const list = $("list");
+  list.className = "empty";
+  list.textContent = "Carregando oportunidades...";
+  const { data, error } = await sb.from("opportunities")
+    .select("id, owner_id, author_name, title, description, media_url, created_at")
+    .order("created_at", { ascending: false });
+  if (error) {
+    list.textContent = "Não foi possível carregar as oportunidades: " + error.message;
+    return;
+  }
+  renderOpportunities(data || []);
+}
+
+function renderOpportunities(items) {
+  const list = $("list");
+  list.innerHTML = "";
+  list.className = "";
+  if (!items.length) {
+    list.className = "empty";
+    list.textContent = "Ainda não existem oportunidades publicadas.";
+    return;
+  }
+  items.forEach(item => {
+    const article = document.createElement("article");
+    article.className = "item";
+    const author = document.createElement("small");
+    author.textContent = "Publicado por: " + (item.author_name || "Usuário Facillity");
+    const title = document.createElement("h3");
+    title.textContent = escapeText(item.title);
+    const description = document.createElement("p");
+    description.textContent = escapeText(item.description);
+    const media = document.createElement("div");
+    media.className = "media";
+    mediaList(item.media_url).forEach(url => {
+      if (!url || typeof url !== "string") return;
+      const element = document.createElement(url.match(/\.(mp4|webm|ogg)(\?|$)/i) ? "video" : "img");
+      if (element.tagName === "VIDEO") {
+        element.controls = true;
+        element.playsInline = true;
+      } else {
+        element.alt = "Mídia da oportunidade";
+      }
+      element.src = url;
+      media.appendChild(element);
+    });
+    const date = document.createElement("small");
+    date.textContent = "Publicado em: " + formatDate(item.created_at);
+    article.append(author, title, description, media, date);
+    if (currentUser && item.owner_id === currentUser.id) {
+      const remove = document.createElement("button");
+      remove.className = "delete";
+      remove.textContent = "Excluir publicação";
+      remove.addEventListener("click", () => deleteOpportunity(item));
+      article.appendChild(document.createElement("br"));
+      article.appendChild(remove);
+    }
+    list.appendChild(article);
+  });
+}
+
+async function deleteOpportunity(item) {
+  if (!confirm("Deseja excluir esta publicação?")) return;
+  const { error } = await sb.from("opportunities").delete().eq("id", item.id);
+  if (error) {
+    alert("Não foi possível excluir: " + error.message);
+    return;
+  }
+  await loadOpportunities();
+}
+
+$("publishForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!currentUser) {
+    showMessage("Entre na sua conta para publicar.", true);
+    return;
+  }
+  const button = $("publishButton");
+  setBusy(button, true, "PUBLICAR");
+  try {
+    const files = Array.from($("media").files);
+    const urls = [];
+    for (const file of files) {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const path = currentUser.id + "/" + crypto.randomUUID() + "-" + safeName;
+      const { error: uploadError } = await sb.storage.from(BUCKET).upload(path, file, {
+        cacheControl: "3600",
+        upsert: false,
+        contentType: file.type || "application/octet-stream"
+      });
+      if (uploadError) throw uploadError;
+      const { data } = sb.storage.from(BUCKET).getPublicUrl(path);
+      urls.push(data.publicUrl);
+    }
+    const { error } = await sb.from("opportunities").insert({
+      owner_id: currentUser.id,
+      author_name: currentUser.user_metadata?.full_name || currentUser.email,
+      title: $("title").value.trim(),
+      description: $("description").value.trim(),
+      media_url: JSON.stringify(urls)
+    });
+    if (error) throw error;
+    $("publishForm").reset();
+    await loadOpportunities();
+    alert("Oportunidade publicada com sucesso!");
+  } catch (error) {
+    alert("Não foi possível publicar: " + (error.message || "verifique a conexão e as permissões do Supabase."));
+  } finally {
+    setBusy(button, false, "PUBLICAR");
+  }
+});
+
+sb.auth.onAuthStateChange(() => {
+  setTimeout(() => updateAuthUI(), 0);
+});
+updateAuthUI();
+</script>
 </body>
 </html>
