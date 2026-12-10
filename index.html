@@ -40,9 +40,13 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 </header>
 <main>
 <section class="card" id="authCard">
-<h2>Acesse sua conta</h2>
+<h2 id="authTitle">Bem-vindo ao Facillity 2.0</h2>
 <div id="authMessage" class="notice hidden" role="status"></div>
-<div id="authForms">
+<div id="authChoice" class="actions">
+<button id="showLoginButton" type="button">ENTRAR</button>
+<button id="showSignupButton" type="button">CRIAR CADASTRO</button>
+</div>
+<div id="loginPanel" class="hidden">
 <form id="loginForm">
 <label for="loginEmail">E-mail</label>
 <input id="loginEmail" type="email" autocomplete="email" required placeholder="Seu e-mail">
@@ -50,8 +54,9 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Sua senha">
 <button id="loginButton" type="submit">ENTRAR</button>
 </form>
-<hr>
-<h3>Criar cadastro</h3>
+<button id="backFromLogin" class="secondary" type="button">VOLTAR</button>
+</div>
+<div id="signupPanel" class="hidden">
 <form id="signupForm">
 <label for="fullName">Nome completo</label>
 <input id="fullName" required autocomplete="name" placeholder="Seu nome completo">
@@ -65,6 +70,7 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 <input id="signupPassword" type="password" minlength="6" autocomplete="new-password" required placeholder="Crie uma senha">
 <button id="signupButton" type="submit">CRIAR CONTA</button>
 </form>
+<button id="backFromSignup" class="secondary" type="button">VOLTAR</button>
 </div>
 <div id="signedIn" class="hidden">
 <p id="welcome"></p>
@@ -115,6 +121,17 @@ function clearMessage() {
   $("authMessage").classList.add("hidden");
   $("authMessage").textContent = "";
 }
+function showAuthPanel(panel) {
+  $("authChoice").classList.toggle("hidden", panel !== "choice");
+  $("loginPanel").classList.toggle("hidden", panel !== "login");
+  $("signupPanel").classList.toggle("hidden", panel !== "signup");
+  $("authTitle").textContent = panel === "signup" ? "Criar cadastro" : panel === "login" ? "Entrar na sua conta" : "Bem-vindo ao Facillity 2.0";
+  clearMessage();
+}
+$("showLoginButton").addEventListener("click", () => showAuthPanel("login"));
+$("showSignupButton").addEventListener("click", () => showAuthPanel("signup"));
+$("backFromLogin").addEventListener("click", () => showAuthPanel("choice"));
+$("backFromSignup").addEventListener("click", () => showAuthPanel("choice"));
 function setBusy(button, busy, label) {
   button.disabled = busy;
   button.textContent = busy ? "AGUARDE..." : label;
@@ -139,8 +156,11 @@ function formatDate(value) {
 async function updateAuthUI() {
   const { data } = await sb.auth.getSession();
   currentUser = data.session?.user ?? null;
-  $("authForms").classList.toggle("hidden", !!currentUser);
+  $("authChoice").classList.toggle("hidden", !!currentUser);
+  $("loginPanel").classList.add("hidden");
+  $("signupPanel").classList.add("hidden");
   $("signedIn").classList.toggle("hidden", !currentUser);
+  if (!currentUser) showAuthPanel("choice");
   $("publishCard").classList.toggle("hidden", !currentUser);
   if (currentUser) {
     const name = currentUser.user_metadata?.full_name || currentUser.email || "usuário";
