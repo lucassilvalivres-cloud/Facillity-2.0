@@ -201,6 +201,8 @@ $("signupForm").addEventListener("submit", async event => {
       email: $("signupEmail").value.trim(),
       password: $("signupPassword").value,
       options: {
+        // Return to the page where the user started signup, not localhost.
+        emailRedirectTo: window.location.href.split(/[?#]/)[0],
         data: {
           full_name: $("fullName").value.trim(),
           birth_date: birthDate,
