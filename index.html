@@ -401,6 +401,8 @@ $("publishForm").addEventListener("submit", async event => {
     });
     if (error) throw error;
     $("publishForm").reset();
+    $("stateChoices").classList.add("hidden");
+    $("stateChoices").querySelectorAll("input").forEach(input => input.checked = false);
     await loadOpportunities();
     alert("Oportunidade publicada com sucesso!");
   } catch (error) {
