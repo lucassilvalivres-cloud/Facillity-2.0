@@ -8,9 +8,18 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f1f4f8;color:#17283b}
-header{background:#10243a;color:white;padding:25px 18px;text-align:center}
+header{background:#10243a;color:white;padding:20px 18px;text-align:center;position:relative}
 header h1{margin:0;font-size:30px;letter-spacing:2px}
 header p{margin:8px 0 0;color:#cbd7e4}
+.header-inner{max-width:750px;margin:auto;position:relative}
+.profile-menu-wrap{position:absolute;right:0;top:0}
+.profile-trigger{background:#fff;color:#10243a;border-radius:24px;padding:10px 14px;display:flex;align-items:center;gap:7px}
+.profile-dropdown{position:absolute;right:0;top:48px;width:190px;background:#fff;color:#17283b;border-radius:12px;box-shadow:0 8px 28px #0003;padding:7px;z-index:20;text-align:left}
+.profile-dropdown button{display:block;width:100%;text-align:left;background:transparent;color:#17283b;padding:12px;border-radius:8px;font-weight:normal}
+.profile-dropdown button:hover{background:#edf4fb}
+.profile-dropdown .menu-logout{color:#b83232;border-top:1px solid #e2e7ed}
+.edit-fields{margin-top:14px;padding:14px;border:1px solid #d9e2ec;border-radius:10px}
+@media(max-width:520px){header{padding:18px 12px}.header-inner{padding-top:42px}.profile-menu-wrap{top:-4px;right:0}.profile-trigger{padding:8px 12px;font-size:13px}header h1{font-size:25px}}
 main{max-width:750px;margin:22px auto;padding:0 14px}
 .card{background:white;padding:20px;border-radius:14px;margin-bottom:18px;box-shadow:0 3px 12px #0000000d}
 h2{font-size:20px;margin-top:0}
@@ -36,8 +45,19 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 </head>
 <body>
 <header>
+<div class="header-inner">
+<div class="profile-menu-wrap hidden" id="profileMenuWrap">
+<button class="profile-trigger" id="profileMenuButton" type="button" aria-expanded="false">👤 Perfil ▾</button>
+<div class="profile-dropdown hidden" id="profileDropdown">
+<button type="button" id="menuSettings">Configurações</button>
+<button type="button" id="menuEditData">Editar dados</button>
+<button type="button" id="menuPlans">Planos</button>
+<button type="button" class="menu-logout" id="menuLogout">Sair da conta</button>
+</div>
+</div>
 <h1>FACILLITY 2.0</h1>
 <p>Conectando oportunidades</p>
+</div>
 </header>
 <main>
 <section class="card" id="authCard">
@@ -76,14 +96,25 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 <p id="welcome"></p>
 <p id="emailStatus" class="notice"></p>
 <button id="resendSignedInConfirmationButton" class="secondary hidden" type="button">REENVIAR CONFIRMAÇÃO DE E-MAIL</button>
-<div class="region-profile">
+<div class="edit-fields hidden" id="editDataPanel">
+<h3>Editar dados pessoais</h3>
+<form id="editDataForm">
+<label for="editFullName">Nome</label><input id="editFullName" required maxlength="120">
+<label for="editBirthDate">Data de nascimento</label><input id="editBirthDate" type="date" required>
+<label for="editPhone">Telefone</label><input id="editPhone" type="tel" required>
+<label>E-mail</label><input id="editEmail" type="email" disabled>
+<button id="saveEditData" type="submit">SALVAR ALTERAÇÕES</button>
+<button id="cancelEditData" type="button" class="secondary">CANCELAR</button>
+</form>
+</div>
+<div class="region-profile" id="profileSettings">
 <label for="profileState">Em qual estado você deseja receber oportunidades?</label>
 <select id="profileState"><option value="">Selecione seu estado</option></select>
 <div id="profileCityWrap" class="hidden"><label for="profileCity">Cidade (opcional)</label><select id="profileCity" disabled><option value="">Primeiro selecione o estado</option></select></div>
 <button id="saveProfileState" type="button" class="secondary">SALVAR LOCALIZAÇÃO</button>
 <small id="profileStateStatus" class="notice">Escolha seu estado. A lista de cidades aparecerá depois.</small>
 </div>
-<div class="actions"><button id="logoutButton" class="secondary" type="button">SAIR DA CONTA</button></div>
+
 </div>
 </section>
 
@@ -234,9 +265,15 @@ async function updateAuthUI() {
   $("signedIn").classList.toggle("hidden", !currentUser);
   if (!currentUser) showAuthPanel("login");
   $("publishCard").classList.toggle("hidden", !currentUser);
+  $("profileMenuWrap").classList.toggle("hidden", !currentUser);
+  if (!currentUser) { $("profileDropdown").classList.add("hidden"); $("profileMenuButton").setAttribute("aria-expanded", "false"); }
   if (currentUser) {
     const name = currentUser.user_metadata?.full_name || currentUser.email || "usuário";
     $("welcome").textContent = "Você está conectado como " + name + ".";
+    $("editFullName").value = currentUser.user_metadata?.full_name || "";
+    $("editBirthDate").value = currentUser.user_metadata?.birth_date || "";
+    $("editPhone").value = currentUser.user_metadata?.phone || "";
+    $("editEmail").value = currentUser.email || "";
     const emailConfirmed = !!currentUser.email_confirmed_at;
     $("emailStatus").textContent = emailConfirmed ? "" : "Seu e-mail ainda não foi confirmado.";
     $("emailStatus").classList.toggle("hidden", emailConfirmed);
@@ -358,12 +395,55 @@ $("resendSignedInConfirmationButton").addEventListener("click", async () => {
   }
 });
 
-$("logoutButton").addEventListener("click", async () => {
+async function signOutAccount() {
   const { error } = await sb.auth.signOut();
   if (error) showMessage(error.message, true);
   else {
+    $("profileDropdown").classList.add("hidden");
     await updateAuthUI();
     showMessage("Você saiu da sua conta.");
+  }
+}
+$("profileMenuButton").addEventListener("click", () => {
+  const open = $("profileDropdown").classList.toggle("hidden") === false;
+  $("profileMenuButton").setAttribute("aria-expanded", String(open));
+});
+$("menuSettings").addEventListener("click", () => {
+  $("profileDropdown").classList.add("hidden");
+  $("profileSettings").scrollIntoView({behavior:"smooth", block:"center"});
+});
+$("menuEditData").addEventListener("click", () => {
+  $("profileDropdown").classList.add("hidden");
+  $("editDataPanel").classList.remove("hidden");
+  $("editDataPanel").scrollIntoView({behavior:"smooth", block:"center"});
+});
+$("cancelEditData").addEventListener("click", () => $("editDataPanel").classList.add("hidden"));
+$("menuPlans").addEventListener("click", () => {
+  $("profileDropdown").classList.add("hidden");
+  alert("Os planos do Facillity 2.0 estarão disponíveis em breve.");
+});
+$("menuLogout").addEventListener("click", signOutAccount);
+$("editDataForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!currentUser) return;
+  const button = $("saveEditData");
+  setBusy(button, true, "SALVAR ALTERAÇÕES");
+  try {
+    const full_name = $("editFullName").value.trim();
+    const birth_date = $("editBirthDate").value;
+    const phone = $("editPhone").value.trim();
+    if (birth_date > new Date().toISOString().slice(0,10)) throw new Error("A data de nascimento não pode ser futura.");
+    const { error: authError } = await sb.auth.updateUser({data:{full_name, birth_date, phone}});
+    if (authError) throw authError;
+    const { error: profileError } = await sb.from("profiles").update({full_name, birth_date, phone}).eq("id", currentUser.id);
+    if (profileError) throw profileError;
+    await updateAuthUI();
+    $("editDataPanel").classList.add("hidden");
+    showMessage("Seus dados foram atualizados.");
+  } catch (error) {
+    showMessage("Não foi possível atualizar seus dados: " + (error.message || "tente novamente."), true);
+  } finally {
+    setBusy(button, false, "SALVAR ALTERAÇÕES");
   }
 });
 
