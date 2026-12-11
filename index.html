@@ -42,7 +42,7 @@ button:disabled{opacity:.5}
 .empty{color:#718096;text-align:center;padding:20px}
 .notice{padding:12px;border-radius:8px;background:#edf4fb;margin:12px 0;color:#234}
 .hidden{display:none!important}
-.state-autocomplete{position:relative}.state-suggestions{position:absolute;z-index:30;top:calc(100% - 12px);left:0;right:0;max-height:240px;overflow-y:auto;background:#fff;border:1px solid #ccd5df;border-radius:8px;box-shadow:0 5px 14px #0002}.state-suggestions button{display:block;width:100%;text-align:left;background:#fff;color:#17283b;border-radius:0;padding:11px 13px;font-size:15px;font-weight:normal;border-bottom:1px solid #edf0f3}.state-suggestions button:hover,.city-suggestions button:hover{background:#edf4fb}.city-autocomplete{position:relative}.city-suggestions{position:absolute;z-index:30;top:calc(100% - 12px);left:0;right:0;max-height:240px;overflow-y:auto;background:#fff;border:1px solid #ccd5df;border-radius:8px;box-shadow:0 5px 14px #0002}.city-suggestions button{display:block;width:100%;text-align:left;background:#fff;color:#17283b;border-radius:0;padding:11px 13px;font-size:15px;font-weight:normal;border-bottom:1px solid #edf0f3}.city-selected{font-size:13px;color:#536579;margin:-4px 0 12px}
+.state-autocomplete{position:relative}.state-suggestions{position:absolute;z-index:30;top:calc(100% - 12px);left:0;right:0;max-height:240px;overflow-y:auto;background:#fff;border:1px solid #ccd5df;border-radius:8px;box-shadow:0 5px 14px #0002}.state-suggestions button{display:block;width:100%;text-align:left;background:#fff;color:#17283b;border-radius:0;padding:11px 13px;font-size:15px;font-weight:normal;border-bottom:1px solid #edf0f3}.state-suggestions button:hover,.city-suggestions button:hover{background:#edf4fb}.city-autocomplete{position:relative}.city-suggestions{position:absolute;z-index:30;top:calc(100% - 12px);left:0;right:0;max-height:240px;overflow-y:auto;background:#fff;border:1px solid #ccd5df;border-radius:8px;box-shadow:0 5px 14px #0002}.city-suggestions button{display:block;width:100%;text-align:left;background:#fff;color:#17283b;border-radius:0;padding:11px 13px;font-size:15px;font-weight:normal;border-bottom:1px solid #edf0f3}.city-selected{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 12px}.selection-chip{display:inline-flex;align-items:center;gap:7px;background:#edf4fb;color:#234;padding:6px 9px;border-radius:18px;font-size:13px}.selection-chip button{background:#b83232;color:#fff;border:0;border-radius:50%;width:20px;height:20px;padding:0;line-height:20px;font-size:14px;font-weight:bold;cursor:pointer}.selection-chips{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 12px}
 .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 .region-profile{margin-top:14px;padding:12px;border:1px solid #d9e2ec;border-radius:8px}.region-profile label{display:block;margin-bottom:6px}.region-profile select{margin-bottom:8px}.region-profile small{display:block;margin-top:8px}
@@ -120,8 +120,8 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 <div class="region-profile" id="profileSettings">
 <p>Informe onde você mora. Essa localização será usada como destino inicial das suas divulgações, caso você não escolha outro estado ao publicar.</p>
 <label for="profileState">Estado onde você mora</label>
-<div class="state-autocomplete"><input id="profileStateSearch" placeholder="Pesquisar estado" autocomplete="off"><div id="profileStateOptions" class="state-suggestions hidden"></div></div><select id="profileState" class="hidden"><option value="">Selecione seu estado</option></select>
-<div id="profileCityWrap" class="hidden"><label for="profileCitySearch">Cidade onde você mora (opcional)</label><div class="city-autocomplete"><input id="profileCitySearch" placeholder="Pesquisar cidade" autocomplete="off" disabled><div id="profileCityOptions" class="city-suggestions hidden"></div></div><select id="profileCity" class="hidden" disabled><option value="">Primeiro selecione o estado</option></select></div>
+<div class="state-autocomplete"><input id="profileStateSearch" placeholder="Pesquisar estado" autocomplete="off"><div id="profileStateOptions" class="state-suggestions hidden"></div></div><div id="profileStateChips" class="selection-chips"></div><select id="profileState" class="hidden"><option value="">Selecione seu estado</option></select>
+<div id="profileCityWrap" class="hidden"><label for="profileCitySearch">Cidade onde você mora (opcional)</label><div id="profileCityChips" class="selection-chips"></div><div class="city-autocomplete"><input id="profileCitySearch" placeholder="Pesquisar cidade" autocomplete="off" disabled><div id="profileCityOptions" class="city-suggestions hidden"></div></div><select id="profileCity" class="hidden" disabled><option value="">Primeiro selecione o estado</option></select></div>
 <button id="saveProfileState" type="button" class="secondary">SALVAR LOCALIZAÇÃO</button>
 <small id="profileStateStatus" class="notice">Informe seu estado e, se quiser, sua cidade.</small>
 </div>
@@ -139,7 +139,7 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 <textarea id="description" required maxlength="5000" placeholder="Descreva sua oportunidade..."></textarea>
 <label for="stateSearch">Estado para divulgação</label>
 <select id="targetMode" class="hidden"><option value="STATES">Selecionar estado</option></select>
-<div class="state-autocomplete"><input id="stateSearch" type="text" autocomplete="off" placeholder="Pesquisar ou digitar o estado"><div id="publishStateOptions" class="state-suggestions hidden"></div></div><div id="stateChoices" class="hidden"></div>
+<div class="state-autocomplete"><input id="stateSearch" type="text" autocomplete="off" placeholder="Pesquisar ou digitar o estado"><div id="publishStateOptions" class="state-suggestions hidden"></div></div><div id="publishStateChips" class="selection-chips"></div><div id="stateChoices" class="hidden"></div>
 <div id="publishCityChoices" class="hidden"></div>
 <label for="media">Adicionar fotos ou vídeos</label>
 <input id="media" type="file" accept="image/*,video/*" multiple>
@@ -172,8 +172,20 @@ $("stateChoices").innerHTML = brazilStates.map(([uf,name]) => '<label><input typ
 $("profileState").innerHTML += brazilStates.map(([uf,name]) => '<option value="'+uf+'">'+name+'</option>').join("");
 const cityCache = {};
 function setupStateSearch(inputId, listId, onSelect) { const input = $(inputId); const list = $(listId); let matches = []; let active = -1; const hide = () => list.classList.add("hidden"); const render = () => { const q = input.value.trim().toLocaleLowerCase("pt-BR").replace(/,\s*[a-z]{2}$/i, "").trim(); matches = brazilStates.filter(([uf,name]) => !q || name.toLocaleLowerCase("pt-BR").includes(q) || uf.toLocaleLowerCase("pt-BR").includes(q)); list.innerHTML = matches.map(([uf,name],i) => `<button type="button" data-index="${i}">${name}, ${uf}</button>`).join(""); list.classList.toggle("hidden", !matches.length); active = -1; }; const choose = async (index) => { const item = matches[index]; if (!item) return; input.value = item[1] + ", " + item[0]; hide(); await onSelect(item[0], item[1]); }; input.addEventListener("focus", render); input.addEventListener("click", render); input.addEventListener("input", render); list.addEventListener("mousedown", event => event.preventDefault()); list.addEventListener("click", event => { const button = event.target.closest("button[data-index]"); if (button) choose(Number(button.dataset.index)); }); input.addEventListener("keydown", event => { if (event.key === "ArrowDown" && !list.classList.contains("hidden")) { event.preventDefault(); active = (active + 1) % matches.length; list.querySelectorAll("button").forEach((b,i) => b.style.background = i === active ? "#edf4fb" : "#fff"); } else if (event.key === "Enter" && !list.classList.contains("hidden")) { event.preventDefault(); choose(active >= 0 ? active : 0); } else if (event.key === "Escape") hide(); }); document.addEventListener("click", event => { if (!event.target.closest(".state-autocomplete")) hide(); }); }
-setupStateSearch("stateSearch","publishStateOptions", async (uf) => { const checkbox = $("stateChoices").querySelector(`input[value="${uf}"]`); if (checkbox && !checkbox.checked) checkbox.checked = true; await refreshPublishCities(); const citySearch = $("publishCityChoices").querySelector('input[placeholder="Pesquisar cidade"]'); if (citySearch) citySearch.focus(); });
-setupStateSearch("profileStateSearch","profileStateOptions", async (uf) => { $("profileState").value = uf; $("profileState").dispatchEvent(new Event("change")); });
+setupStateSearch("stateSearch","publishStateOptions", async (uf) => { const checkbox = $("stateChoices").querySelector(`input[value="${uf}"]`); if (checkbox && !checkbox.checked) checkbox.checked = true; renderStateChips(); await refreshPublishCities(); const citySearch = $("publishCityChoices").querySelector('input[placeholder="Pesquisar cidade"]'); if (citySearch) citySearch.focus(); });
+setupStateSearch("profileStateSearch","profileStateOptions", async (uf) => { $("profileState").value = uf; $("profileState").dispatchEvent(new Event("change")); renderStateChips(); });
+function renderStateChips() {
+  const checked=Array.from($("stateChoices").querySelectorAll("input:checked"));
+  $("publishStateChips").innerHTML=checked.map(input=>{const s=brazilStates.find(([uf])=>uf===input.value);return '<span class="selection-chip">'+(s?s[1]+", "+s[0]:input.value)+' <button type="button" data-remove-state="'+input.value+'" aria-label="Remover estado">×</button></span>';}).join("");
+  const uf=$("profileState").value, state=brazilStates.find(([code])=>code===uf);
+  $("profileStateChips").innerHTML=state?'<span class="selection-chip">'+state[1]+", "+state[0]+' <button type="button" data-remove-profile-state="1" aria-label="Remover estado">×</button></span>':"";
+}
+$("publishStateChips").addEventListener("click",async e=>{const b=e.target.closest("[data-remove-state]");if(!b)return;const cb=$("stateChoices").querySelector('input[value="'+b.dataset.removeState+'"]');if(cb)cb.checked=false;await refreshPublishCities();renderStateChips();});
+$("profileStateChips").addEventListener("click",()=>{$("profileState").value="";$("profileStateSearch").value="";$("profileCitySearch").value="";$("profileCity").value="";$("profileCityWrap").classList.add("hidden");$("profileCityChips").innerHTML="";renderStateChips();});
+function renderCityChips(summary,select,uf) {
+  summary.innerHTML=Array.from(select.selectedOptions).map(o=>'<span class="selection-chip">'+o.value+", "+uf+' <button type="button" data-remove-city="'+o.value.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" aria-label="Remover cidade">×</button></span>').join("");
+  summary.querySelectorAll("[data-remove-city]").forEach(b=>b.addEventListener("click",()=>{const o=Array.from(select.options).find(x=>x.value===b.dataset.removeCity);if(o)o.selected=false;renderCityChips(summary,select,uf);}));
+}
 async function getCities(uf) {
   if (cityCache[uf]) return cityCache[uf];
   const response = await fetch("https://servicodados.ibge.gov.br/api/v1/localidades/estados/" + uf + "/municipios?orderBy=nome");
@@ -200,7 +212,7 @@ function setupCitySearch(input, list, select, uf, multiple=false, summary=null) 
     const city = matches[i]; if (!city) return;
     const option = Array.from(select.options).find(o => o.value === city);
     if (option) { if (multiple) option.selected = !option.selected; else { select.value = city; input.value = city + ", " + input.dataset.cityUf; } }
-    if (multiple) { input.value = ""; if (summary) { const chosen = Array.from(select.selectedOptions).map(o=>o.value); summary.textContent = chosen.length ? "Selecionadas: " + chosen.join(", ") : ""; } render(); }
+    if (multiple) { input.value = ""; if (summary) renderCityChips(summary,select,input.dataset.cityUf); render(); }
     else hide();
   };
   const load = async () => { try { cities = await getCities(input.dataset.cityUf); render(); } catch(e) { list.innerHTML = "<button type='button'>Não foi possível carregar as cidades.</button>"; list.classList.remove("hidden"); } };
@@ -230,12 +242,13 @@ async function fillCitySelect(select, uf, selectedCity="") {
 $("profileState").addEventListener("change", async () => {
   const uf = $("profileState").value;
   const wrap = $("profileCityWrap");
-  if (!uf) { wrap.classList.add("hidden"); return; }
+  if (!uf) { wrap.classList.add("hidden"); $("profileCityChips").innerHTML=""; return; }
   wrap.classList.remove("hidden");
   await fillCitySelect($("profileCity"), uf);
   $("profileCitySearch").disabled = false;
   setupCitySearch($("profileCitySearch"), $("profileCityOptions"), $("profileCity"), uf);
   $("profileCitySearch").focus();
+  renderCityChips($("profileCityChips"), $("profileCity"), uf);
 });
 async function refreshPublishCities() {
   const wrap = $("publishCityChoices");
@@ -267,7 +280,7 @@ async function refreshPublishCities() {
 
   }
 }
-$("stateChoices").addEventListener("change", refreshPublishCities);
+$("stateChoices").addEventListener("change", async () => { renderStateChips(); await refreshPublishCities(); });
 $("targetMode").addEventListener("change", () => {
   const isStates = $("targetMode").value === "STATES";
   $("stateChoices").classList.toggle("hidden", !isStates);
@@ -567,7 +580,7 @@ async function loadProfileState() {
   profileStateCode = data?.state_code || null;
   profileCityName = data?.city_name || null;
   renderProfileAvatar(data?.avatar_url || "");
-  $("profileState").value = profileStateCode || "";
+  $("profileState").value = profileStateCode || "";\n  renderStateChips();
   $("profileStateSearch").value = brazilStates.find(([uf]) => uf === profileStateCode)?.[1] || "";
   if (profileStateCode) {
     $("profileCityWrap").classList.remove("hidden");
@@ -575,8 +588,9 @@ async function loadProfileState() {
     $("profileCitySearch").value = profileCityName ? profileCityName + ", " + profileStateCode : "";
     setupCitySearch($("profileCitySearch"), $("profileCityOptions"), $("profileCity"), profileStateCode);
     $("profileCitySearch").disabled = false;
+    if (profileCityName) { $("profileCity").value=profileCityName; renderCityChips($("profileCityChips"), $("profileCity"), profileStateCode); }
   } else {
-    $("profileCityWrap").classList.add("hidden");
+    $("profileCityWrap").classList.add("hidden"); $("profileCityChips").innerHTML="";
   }
   const stateName = brazilStates.find(([uf]) => uf === profileStateCode)?.[1] || profileStateCode;
   $("profileStateStatus").textContent = profileStateCode ? "Localização salva: " + stateName + (profileCityName ? " — " + profileCityName : " — estado inteiro como região inicial") : "Informe onde você mora. Essa será a região inicial das suas divulgações.";
