@@ -389,7 +389,10 @@ $("publishForm").addEventListener("submit", async event => {
       const { data } = sb.storage.from(BUCKET).getPublicUrl(path);
       urls.push(data.publicUrl);
     }
+    const targetRegions = $("targetMode").value === "BR" ? ["BR"] : Array.from($("stateChoices").querySelectorAll("input:checked")).map(input => input.value);
+    if (!targetRegions.length) throw new Error("Escolha pelo menos um estado para divulgar.");
     const { error } = await sb.from("opportunities").insert({
+      target_regions: targetRegions,
       owner_id: currentUser.id,
       author_name: currentUser.user_metadata?.full_name || currentUser.email,
       title: $("title").value.trim(),
