@@ -183,25 +183,27 @@ async function getCities(uf) {
   return cityCache[uf];
 }
 function setupCitySearch(input, list, select, uf, multiple=false, summary=null) {
+  if (input.dataset.citySearchReady === "1") { input.dataset.cityUf = uf; return; }
+  input.dataset.citySearchReady = "1"; input.dataset.cityUf = uf;
   let cities = cityCache[uf] || [], matches = [], active = -1;
   const hide = () => list.classList.add("hidden");
   const render = () => {
-    const q = input.value.trim().toLocaleLowerCase("pt-BR").replace(/,\\s*[a-z]{2}$/i,"").trim();
+    const q = input.value.trim().toLocaleLowerCase("pt-BR").replace(/,\s*[a-z]{2}$/i,"").trim();
     matches = cities.filter(city => !q || city.toLocaleLowerCase("pt-BR").includes(q));
     list.innerHTML = matches.map((city,i) => {
       const option = Array.from(select.options).find(o => o.value === city);
-      return `<button type="button" data-index="${i}">${city}, ${uf}${multiple && option?.selected ? " ✓" : ""}</button>`;
+      return `<button type="button" data-index="${i}">${city}, ${input.dataset.cityUf}${multiple && option?.selected ? " ✓" : ""}</button>`;
     }).join("");
     list.classList.toggle("hidden", !matches.length); active = -1;
   };
   const choose = i => {
     const city = matches[i]; if (!city) return;
     const option = Array.from(select.options).find(o => o.value === city);
-    if (option) { if (multiple) option.selected = !option.selected; else { select.value = city; input.value = city + ", " + uf; } }
+    if (option) { if (multiple) option.selected = !option.selected; else { select.value = city; input.value = city + ", " + input.dataset.cityUf; } }
     if (multiple) { input.value = ""; if (summary) { const chosen = Array.from(select.selectedOptions).map(o=>o.value); summary.textContent = chosen.length ? "Selecionadas: " + chosen.join(", ") : ""; } render(); }
     else hide();
   };
-  const load = async () => { try { cities = await getCities(uf); render(); } catch(e) { list.innerHTML = "<button type='button'>Não foi possível carregar as cidades.</button>"; list.classList.remove("hidden"); } };
+  const load = async () => { try { cities = await getCities(input.dataset.cityUf); render(); } catch(e) { list.innerHTML = "<button type='button'>Não foi possível carregar as cidades.</button>"; list.classList.remove("hidden"); } };
   input.addEventListener("focus", load); input.addEventListener("click", render); input.addEventListener("input", render);
   list.addEventListener("mousedown", e => e.preventDefault());
   list.addEventListener("click", e => { const b=e.target.closest("button[data-index]"); if(b) choose(Number(b.dataset.index)); });
@@ -211,7 +213,7 @@ function setupCitySearch(input, list, select, uf, multiple=false, summary=null) 
     else if(e.key==="Escape") hide();
   });
   document.addEventListener("click", e => { if(!e.target.closest(".city-autocomplete")) hide(); });
-  if (!cities.length) getCities(uf).then(data => { cities=data; });
+  if (!cities.length) getCities(input.dataset.cityUf).then(data => { cities=data; });
 }
 async function fillCitySelect(select, uf, selectedCity="") {
   select.disabled = true;
@@ -258,7 +260,7 @@ async function refreshPublishCities() {
     const summary = document.createElement("div"); summary.className = "city-selected";
     search.type = "text"; search.autocomplete = "off"; search.placeholder = "Pesquisar cidade";
     select.classList.add("hidden");
-    searchWrap.append(search, suggestions); block.append(searchWrap, summary, select);
+    searchWrap.append(search, suggestions); block.append(label, searchWrap, summary, select);
     wrap.appendChild(block);
     await fillCitySelect(select, uf);
     setupCitySearch(search, suggestions, select, uf, true, summary);
@@ -570,7 +572,6 @@ async function loadProfileState() {
   if (profileStateCode) {
     $("profileCityWrap").classList.remove("hidden");
     await fillCitySelect($("profileCity"), profileStateCode, profileCityName || "");
-    const cities = await getCities(profileStateCode);
     $("profileCitySearch").value = profileCityName ? profileCityName + ", " + profileStateCode : "";\n    setupCitySearch($("profileCitySearch"), $("profileCityOptions"), $("profileCity"), profileStateCode);
     $("profileCitySearch").disabled = false;
   } else {
@@ -585,7 +586,8 @@ $("saveProfileState").addEventListener("click", async () => {
   const selected = $("profileState").value;
   if (!selected) { alert("Selecione seu estado antes de salvar."); return; }
   const cityText = $("profileCitySearch").value.trim();
-  const cityMatch = cityText ? (cityCache[selected] || []).find(name => name.toLocaleLowerCase("pt-BR") === cityText.toLocaleLowerCase("pt-BR")) : "";
+  const normalizedCityText = cityText.toLocaleLowerCase("pt-BR").replace(/,\s*[a-z]{2}$/i, "").trim();
+  const cityMatch = cityText ? (cityCache[selected] || []).find(name => name.toLocaleLowerCase("pt-BR") === normalizedCityText) : "";
   if (cityText && !cityMatch) { alert("Selecione uma cidade válida nas opções que aparecem."); return; }
   const city = cityMatch || null;
   $("saveProfileState").disabled = true;
