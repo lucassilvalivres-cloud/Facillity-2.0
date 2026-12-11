@@ -138,7 +138,7 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 <textarea id="description" required maxlength="5000" placeholder="Descreva sua oportunidade..."></textarea>
 <label for="targetMode">Onde deseja divulgar esta oportunidade?</label>
 <select id="targetMode"><option value="STATES">Selecionar estado</option></select>
-<input id="stateSearch" type="text" placeholder="Digite o nome do estado para buscar"><div id="stateChoices" class="region-grid"></div>
+<input id="stateSearch" type="text" list="publishStateOptions" autocomplete="off" placeholder="Pesquisar estado"><datalist id="publishStateOptions"></datalist><div id="stateChoices" class="hidden"></div>
 <div id="publishCityChoices" class="hidden"></div>
 <label for="media">Adicionar fotos ou vídeos</label>
 <input id="media" type="file" accept="image/*,video/*" multiple>
@@ -171,7 +171,8 @@ $("stateChoices").innerHTML = brazilStates.map(([uf,name]) => '<label><input typ
 $("profileState").innerHTML += brazilStates.map(([uf,name]) => '<option value="'+uf+'">'+name+'</option>').join("");
 const cityCache = {};
 $("profileStateOptions").innerHTML = brazilStates.map(([uf,name]) => `<option value="${name}">`).join("");
-$("stateSearch").addEventListener("input", () => { const q = $("stateSearch").value.trim().toLocaleLowerCase("pt-BR"); $("stateChoices").querySelectorAll("label").forEach(label => { label.style.display = label.textContent.toLocaleLowerCase("pt-BR").includes(q) ? "flex" : "none"; }); });
+$("publishStateOptions").innerHTML = brazilStates.map(([uf,name]) => `<option value="${name}">`).join("");
+$("stateSearch").addEventListener("change", async () => { const typed = $("stateSearch").value.trim(); const match = brazilStates.find(([uf,name]) => name.toLocaleLowerCase("pt-BR") === typed.toLocaleLowerCase("pt-BR")); if (!match) return; const checkbox = $("stateChoices").querySelector(`input[value="${match[0]}"]`); if (checkbox && !checkbox.checked) { checkbox.checked = true; await refreshPublishCities(); } $("stateSearch").value = ""; });
 $("profileStateSearch").addEventListener("change", () => { const match = brazilStates.find(([uf,name]) => name.toLocaleLowerCase("pt-BR") === $("profileStateSearch").value.trim().toLocaleLowerCase("pt-BR")); $("profileState").value = match ? match[0] : ""; $("profileState").dispatchEvent(new Event("change")); });
 async function getCities(uf) {
   if (cityCache[uf]) return cityCache[uf];
@@ -222,11 +223,15 @@ async function refreshPublishCities() {
     select.dataset.uf = uf;
     select.size = 5;
     const search = document.createElement("input");
-    search.type = "text"; search.placeholder = "Digite para buscar uma cidade";
-    block.append(label, search, select);
+    const datalist = document.createElement("datalist");
+    datalist.id = "publishCities_" + uf;
+    search.type = "text"; search.setAttribute("list", datalist.id); search.autocomplete = "off"; search.placeholder = "Pesquisar cidade";
+    select.classList.add("hidden");
+    block.append(search, datalist, select);
     wrap.appendChild(block);
     await fillCitySelect(select, uf);
-    search.addEventListener("input", () => { const q = search.value.trim().toLocaleLowerCase("pt-BR"); Array.from(select.options).forEach((option,index) => { option.hidden = index === 0 ? false : !option.text.toLocaleLowerCase("pt-BR").includes(q); }); });
+    datalist.innerHTML = Array.from(select.options).slice(1).map(option => `<option value="${option.value.replace(/&/g,"&amp;").replace(/"/g,"&quot;")}">`).join("");
+    search.addEventListener("change", () => { const typed = search.value.trim(); const option = Array.from(select.options).find((item,index) => index > 0 && item.value.toLocaleLowerCase("pt-BR") === typed.toLocaleLowerCase("pt-BR")); if (option) option.selected = true; search.value = ""; });
     select.multiple = true;
     select.size = 5;
   }
