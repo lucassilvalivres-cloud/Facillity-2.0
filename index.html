@@ -79,8 +79,9 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 <div class="region-profile">
 <label for="profileState">Em qual estado você deseja receber oportunidades?</label>
 <select id="profileState"><option value="">Selecione seu estado</option></select>
-<button id="saveProfileState" type="button" class="secondary">SALVAR MEU ESTADO</button>
-<small id="profileStateStatus" class="notice">Escolha seu estado para personalizar as oportunidades exibidas.</small>
+<div id="profileCityWrap" class="hidden"><label for="profileCity">Cidade (opcional)</label><select id="profileCity" disabled><option value="">Primeiro selecione o estado</option></select></div>
+<button id="saveProfileState" type="button" class="secondary">SALVAR LOCALIZAÇÃO</button>
+<small id="profileStateStatus" class="notice">Escolha seu estado. A lista de cidades aparecerá depois.</small>
 </div>
 <div class="actions"><button id="logoutButton" class="secondary" type="button">SAIR DA CONTA</button></div>
 </div>
@@ -93,7 +94,11 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 <input id="title" required maxlength="150" placeholder="Ex.: Procuro profissional">
 <label for="description">Descrição</label>
 <textarea id="description" required maxlength="5000" placeholder="Descreva sua oportunidade..."></textarea>
-<label for="targetMode">Onde deseja divulgar esta oportunidade?</label>\n<select id="targetMode"><option value="BR">Brasil inteiro</option><option value="STATES">Escolher estados</option></select>\n<div id="stateChoices" class="region-grid hidden"></div>\n<label for="media">Adicionar fotos ou vídeos</label>
+<label for="targetMode">Onde deseja divulgar esta oportunidade?</label>
+<select id="targetMode"><option value="BR">Brasil inteiro</option><option value="STATES">Escolher estados</option></select>
+<div id="stateChoices" class="region-grid hidden"></div>
+<div id="publishCityChoices" class="hidden"></div>
+<label for="media">Adicionar fotos ou vídeos</label>
 <input id="media" type="file" accept="image/*,video/*" multiple>
 <p><small>Escolha apenas fotos e vídeos que deseja compartilhar publicamente.</small></p>
 <button id="publishButton" type="submit">PUBLICAR</button>
@@ -118,10 +123,68 @@ const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const $ = id => document.getElementById(id);
 let currentUser = null;
 let profileStateCode = null;
+let profileCityName = null;
 const brazilStates = [["AC","Acre"],["AL","Alagoas"],["AP","Amapá"],["AM","Amazonas"],["BA","Bahia"],["CE","Ceará"],["DF","Distrito Federal"],["ES","Espírito Santo"],["GO","Goiás"],["MA","Maranhão"],["MT","Mato Grosso"],["MS","Mato Grosso do Sul"],["MG","Minas Gerais"],["PA","Pará"],["PB","Paraíba"],["PR","Paraná"],["PE","Pernambuco"],["PI","Piauí"],["RJ","Rio de Janeiro"],["RN","Rio Grande do Norte"],["RS","Rio Grande do Sul"],["RO","Rondônia"],["RR","Roraima"],["SC","Santa Catarina"],["SP","São Paulo"],["SE","Sergipe"],["TO","Tocantins"]];
 $("stateChoices").innerHTML = brazilStates.map(([uf,name]) => '<label><input type="checkbox" value="'+uf+'"> '+name+'</label>').join("");
 $("profileState").innerHTML += brazilStates.map(([uf,name]) => '<option value="'+uf+'">'+name+'</option>').join("");
-$("targetMode").addEventListener("change", () => $("stateChoices").classList.toggle("hidden", $("targetMode").value !== "STATES"));
+const cityCache = {};
+async function getCities(uf) {
+  if (cityCache[uf]) return cityCache[uf];
+  const response = await fetch("https://servicodados.ibge.gov.br/api/v1/localidades/estados/" + uf + "/municipios?orderBy=nome");
+  if (!response.ok) throw new Error("Não foi possível carregar as cidades deste estado.");
+  const cities = await response.json();
+  cityCache[uf] = cities.map(city => city.nome);
+  return cityCache[uf];
+}
+async function fillCitySelect(select, uf, selectedCity="") {
+  select.disabled = true;
+  select.innerHTML = '<option value="">Carregando cidades...</option>';
+  try {
+    const cities = await getCities(uf);
+    select.innerHTML = '<option value="">Todas as cidades do estado</option>' + cities.map(city => '<option value="'+city.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'">'+city+'</option>').join("");
+    select.value = selectedCity || "";
+    select.disabled = false;
+  } catch (error) {
+    select.innerHTML = '<option value="">Não foi possível carregar. Tente novamente.</option>';
+  }
+}
+$("profileState").addEventListener("change", async () => {
+  const uf = $("profileState").value;
+  const wrap = $("profileCityWrap");
+  if (!uf) { wrap.classList.add("hidden"); return; }
+  wrap.classList.remove("hidden");
+  await fillCitySelect($("profileCity"), uf);
+});
+async function refreshPublishCities() {
+  const wrap = $("publishCityChoices");
+  const selected = Array.from($("stateChoices").querySelectorAll("input:checked"));
+  wrap.innerHTML = "";
+  if (!selected.length) { wrap.classList.add("hidden"); return; }
+  wrap.classList.remove("hidden");
+  for (const checkbox of selected) {
+    const uf = checkbox.value;
+    const name = brazilStates.find(([code]) => code === uf)?.[1] || uf;
+    const block = document.createElement("div");
+    block.style.margin = "12px 0";
+    const label = document.createElement("label");
+    label.textContent = "Cidades de " + name + " (opcional — sem escolher, vale para todo o estado)";
+    const select = document.createElement("select");
+    select.multiple = true;
+    select.dataset.uf = uf;
+    select.size = 5;
+    block.append(label, select);
+    wrap.appendChild(block);
+    await fillCitySelect(select, uf);
+    select.multiple = true;
+    select.size = 5;
+  }
+}
+$("stateChoices").addEventListener("change", refreshPublishCities);
+$("targetMode").addEventListener("change", () => {
+  const isStates = $("targetMode").value === "STATES";
+  $("stateChoices").classList.toggle("hidden", !isStates);
+  if (!isStates) $("publishCityChoices").classList.add("hidden");
+});
 
 function showMessage(message, isError=false) {
   const box = $("authMessage");
@@ -307,27 +370,38 @@ $("logoutButton").addEventListener("click", async () => {
 
 async function loadProfileState() {
   profileStateCode = null;
+  profileCityName = null;
   $("profileState").value = "";
-  const { data, error } = await sb.from("profiles").select("state_code").eq("id", currentUser.id).maybeSingle();
+  const { data, error } = await sb.from("profiles").select("state_code, city_name").eq("id", currentUser.id).maybeSingle();
   if (error) {
-    $("profileStateStatus").textContent = "Não foi possível carregar seu estado: " + error.message;
+    $("profileStateStatus").textContent = "Não foi possível carregar sua localização: " + error.message;
     return;
   }
   profileStateCode = data?.state_code || null;
+  profileCityName = data?.city_name || null;
   $("profileState").value = profileStateCode || "";
-  $("profileStateStatus").textContent = profileStateCode ? "Estado salvo: " + (brazilStates.find(([uf]) => uf === profileStateCode)?.[1] || profileStateCode) : "Escolha seu estado para ver oportunidades da sua região.";
+  if (profileStateCode) {
+    $("profileCityWrap").classList.remove("hidden");
+    await fillCitySelect($("profileCity"), profileStateCode, profileCityName || "");
+  } else {
+    $("profileCityWrap").classList.add("hidden");
+  }
+  const stateName = brazilStates.find(([uf]) => uf === profileStateCode)?.[1] || profileStateCode;
+  $("profileStateStatus").textContent = profileStateCode ? "Localização salva: " + stateName + (profileCityName ? " — " + profileCityName : " — todo o estado") : "Escolha seu estado para ver oportunidades da sua região.";
 }
 
 $("saveProfileState").addEventListener("click", async () => {
   if (!currentUser) return;
   const selected = $("profileState").value;
   if (!selected) { alert("Selecione seu estado antes de salvar."); return; }
+  const city = $("profileCity").value || null;
   $("saveProfileState").disabled = true;
-  const { error } = await sb.from("profiles").update({ state_code: selected }).eq("id", currentUser.id);
+  const { error } = await sb.from("profiles").update({ state_code: selected, city_name: city }).eq("id", currentUser.id);
   $("saveProfileState").disabled = false;
   if (error) { alert("Não foi possível salvar seu estado: " + error.message); return; }
   profileStateCode = selected;
-  $("profileStateStatus").textContent = "Estado salvo: " + (brazilStates.find(([uf]) => uf === selected)?.[1] || selected);
+  profileCityName = city;
+  $("profileStateStatus").textContent = "Localização salva: " + (brazilStates.find(([uf]) => uf === selected)?.[1] || selected) + (city ? " — " + city : " — todo o estado");
   await loadOpportunities();
 });
 
@@ -336,7 +410,7 @@ async function loadOpportunities() {
   list.className = "empty";
   list.textContent = "Carregando oportunidades...";
   const { data, error } = await sb.from("opportunities")
-    .select("id, owner_id, author_name, title, description, media_url, target_regions, created_at")
+    .select("id, owner_id, author_name, title, description, media_url, target_regions, target_cities, created_at")
     .order("created_at", { ascending: false });
   if (error) {
     list.textContent = "Não foi possível carregar as oportunidades: " + error.message;
@@ -344,7 +418,9 @@ async function loadOpportunities() {
   }
   const visibleItems = (data || []).filter(item => {
     const regions = Array.isArray(item.target_regions) && item.target_regions.length ? item.target_regions : ["BR"];
-    return regions.includes("BR") || (profileStateCode && regions.includes(profileStateCode)) || item.owner_id === currentUser.id;
+    const hasCityTargetsForState = profileStateCode && cityTargets.some(value => value.startsWith(profileStateCode + "|"));
+    const cityMatches = !hasCityTargetsForState || (profileCityName && cityTargets.includes(profileStateCode + "|" + profileCityName));
+    return regions.includes("BR") || (profileStateCode && regions.includes(profileStateCode) && cityMatches) || item.owner_id === currentUser.id;
   });
   renderOpportunities(visibleItems);
 }
@@ -366,7 +442,9 @@ function renderOpportunities(items) {
     const reach = document.createElement("small");
     const regionNames = { AC:"Acre", AL:"Alagoas", AP:"Amapá", AM:"Amazonas", BA:"Bahia", CE:"Ceará", DF:"Distrito Federal", ES:"Espírito Santo", GO:"Goiás", MA:"Maranhão", MT:"Mato Grosso", MS:"Mato Grosso do Sul", MG:"Minas Gerais", PA:"Pará", PB:"Paraíba", PR:"Paraná", PE:"Pernambuco", PI:"Piauí", RJ:"Rio de Janeiro", RN:"Rio Grande do Norte", RS:"Rio Grande do Sul", RO:"Rondônia", RR:"Roraima", SC:"Santa Catarina", SP:"São Paulo", SE:"Sergipe", TO:"Tocantins" };
     const regions = Array.isArray(item.target_regions) ? item.target_regions : ["BR"];
-    reach.textContent = regions.includes("BR") ? "Divulgação: Brasil inteiro" : "Divulgação: " + regions.map(code => regionNames[code] || code).join(", ");
+    const cityTargets = Array.isArray(item.target_cities) ? item.target_cities : [];
+    const reachCities = cityTargets.map(value => value.split("|").slice(1).join("|"));
+    reach.textContent = regions.includes("BR") ? "Divulgação: Brasil inteiro" : "Divulgação: " + regions.map(code => regionNames[code] || code).join(", ") + (reachCities.length ? " — cidades: " + reachCities.join(", ") : " — estado inteiro");
     const title = document.createElement("h3");
     title.textContent = escapeText(item.title);
     const description = document.createElement("p");
@@ -435,8 +513,10 @@ $("publishForm").addEventListener("submit", async event => {
     }
     const targetRegions = $("targetMode").value === "BR" ? ["BR"] : Array.from($("stateChoices").querySelectorAll("input:checked")).map(input => input.value);
     if (!targetRegions.length) throw new Error("Escolha pelo menos um estado para divulgar.");
+    const targetCities = Array.from($("publishCityChoices").querySelectorAll("select[data-uf]")).flatMap(select => Array.from(select.selectedOptions).map(option => select.dataset.uf + "|" + option.value).filter(value => !value.endsWith("|")));
     const { error } = await sb.from("opportunities").insert({
       target_regions: targetRegions,
+      target_cities: targetCities,
       owner_id: currentUser.id,
       author_name: currentUser.user_metadata?.full_name || currentUser.email,
       title: $("title").value.trim(),
@@ -446,6 +526,8 @@ $("publishForm").addEventListener("submit", async event => {
     if (error) throw error;
     $("publishForm").reset();
     $("stateChoices").classList.add("hidden");
+    $("publishCityChoices").classList.add("hidden");
+    $("publishCityChoices").innerHTML = "";
     $("stateChoices").querySelectorAll("input").forEach(input => input.checked = false);
     await loadOpportunities();
     alert("Oportunidade publicada com sucesso!");
