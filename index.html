@@ -181,10 +181,10 @@ function renderStateChips() {
   $("profileStateChips").innerHTML=state?'<span class="selection-chip">'+state[1]+", "+state[0]+' <button type="button" data-remove-profile-state="1" aria-label="Remover estado">×</button></span>':"";
 }
 $("publishStateChips").addEventListener("click",async e=>{const b=e.target.closest("[data-remove-state]");if(!b)return;const cb=$("stateChoices").querySelector('input[value="'+b.dataset.removeState+'"]');if(cb)cb.checked=false;await refreshPublishCities();renderStateChips();});
-$("profileStateChips").addEventListener("click",()=>{$("profileState").value="";$("profileStateSearch").value="";$("profileCitySearch").value="";$("profileCity").value="";$("profileCityWrap").classList.add("hidden");$("profileCityChips").innerHTML="";renderStateChips();});
+$("profileStateChips").addEventListener("click",()=>{$("profileState").value="";profileStateCode=null;profileCityName=null;$("profileStateSearch").value="";$("profileCitySearch").value="";$("profileCity").value="";$("profileCityWrap").classList.add("hidden");$("profileCityChips").innerHTML="";renderStateChips();});
 function renderCityChips(summary,select,uf) {
   summary.innerHTML=Array.from(select.selectedOptions).map(o=>'<span class="selection-chip">'+o.value+", "+uf+' <button type="button" data-remove-city="'+o.value.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" aria-label="Remover cidade">×</button></span>').join("");
-  summary.querySelectorAll("[data-remove-city]").forEach(b=>b.addEventListener("click",()=>{const o=Array.from(select.options).find(x=>x.value===b.dataset.removeCity);if(o)o.selected=false;renderCityChips(summary,select,uf);}));
+  summary.querySelectorAll("[data-remove-city]").forEach(b=>b.addEventListener("click",()=>{const o=Array.from(select.options).find(x=>x.value===b.dataset.removeCity);if(o)o.selected=false;if(!select.multiple){const field=summary.parentElement.querySelector("input");if(field)field.value="";}renderCityChips(summary,select,uf);}));
 }
 async function getCities(uf) {
   if (cityCache[uf]) return cityCache[uf];
@@ -244,6 +244,7 @@ $("profileState").addEventListener("change", async () => {
   const wrap = $("profileCityWrap");
   if (!uf) { wrap.classList.add("hidden"); $("profileCityChips").innerHTML=""; return; }
   wrap.classList.remove("hidden");
+  $("profileCitySearch").value=""; profileCityName=null;
   await fillCitySelect($("profileCity"), uf);
   $("profileCitySearch").disabled = false;
   setupCitySearch($("profileCitySearch"), $("profileCityOptions"), $("profileCity"), uf, false, $("profileCityChips"));
