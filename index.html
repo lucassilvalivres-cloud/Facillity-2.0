@@ -73,6 +73,8 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 </div>
 <div id="signedIn" class="hidden">
 <p id="welcome"></p>
+<p id="emailStatus" class="notice"></p>
+<button id="resendSignedInConfirmationButton" class="secondary hidden" type="button">REENVIAR CONFIRMAÇÃO DE E-MAIL</button>
 <div class="actions"><button id="logoutButton" class="secondary" type="button">SAIR DA CONTA</button></div>
 </div>
 </section>
@@ -160,6 +162,9 @@ async function updateAuthUI() {
   if (currentUser) {
     const name = currentUser.user_metadata?.full_name || currentUser.email || "usuário";
     $("welcome").textContent = "Você está conectado como " + name + ".";
+    const emailConfirmed = !!currentUser.email_confirmed_at;
+    $("emailStatus").textContent = emailConfirmed ? "Seu e-mail já está confirmado." : "Seu e-mail ainda não foi confirmado.";
+    $("resendSignedInConfirmationButton").classList.toggle("hidden", emailConfirmed);
     await loadOpportunities();
   } else {
     $("list").className = "empty";
@@ -249,6 +254,24 @@ $("resendConfirmationButton").addEventListener("click", async () => {
     const { error } = await sb.auth.resend({
       type: "signup",
       email,
+      options: { emailRedirectTo: "https://lucassilvalivres-cloud.github.io/Facillity-2.0/" }
+    });
+    if (error) throw error;
+    showMessage("Solicitação enviada. Verifique sua caixa de entrada e a pasta Spam.");
+  } catch (error) {
+    showMessage(error.message || "Não foi possível reenviar o e-mail.", true);
+  } finally {
+    setBusy(button, false, "REENVIAR CONFIRMAÇÃO DE E-MAIL");
+  }
+});
+
+$("resendSignedInConfirmationButton").addEventListener("click", async () => {
+  const button = $("resendSignedInConfirmationButton");
+  setBusy(button, true, "REENVIAR CONFIRMAÇÃO DE E-MAIL");
+  try {
+    const { error } = await sb.auth.resend({
+      type: "signup",
+      email: currentUser?.email,
       options: { emailRedirectTo: "https://lucassilvalivres-cloud.github.io/Facillity-2.0/" }
     });
     if (error) throw error;
