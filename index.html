@@ -201,10 +201,10 @@ $("profileState").addEventListener("change", async () => {
   wrap.classList.remove("hidden");
   await fillCitySelect($("profileCity"), uf);
   const cities = await getCities(uf);
-  $("profileCityOptions").innerHTML = cities.map(city => `<option value="${city.replace(/&/g,"&amp;").replace(/"/g,"&quot;")}">`).join("");
+  $("profileCityOptions").innerHTML = cities.map(city => `<option value="${city.replace(/&/g,"&amp;").replace(/"/g,"&quot;")}, ${uf}">`).join("");
   $("profileCitySearch").disabled = false;
 });
-$("profileCitySearch").addEventListener("change", () => { const value = $("profileCitySearch").value.trim(); const match = (cityCache[$("profileState").value] || []).find(name => name.toLocaleLowerCase("pt-BR") === value.toLocaleLowerCase("pt-BR")); $("profileCity").value = match || ""; });
+$("profileCitySearch").addEventListener("change", () => { const value = $("profileCitySearch").value.trim(); const normalized = value.toLocaleLowerCase("pt-BR").replace(/,?\\s*[a-z]{2}$/i, "").trim(); const match = (cityCache[$("profileState").value] || []).find(name => name.toLocaleLowerCase("pt-BR") === normalized); $("profileCity").value = match || ""; if (match) $("profileCitySearch").value = match + ", " + $("profileState").value; });
 async function refreshPublishCities() {
   const wrap = $("publishCityChoices");
   const selected = Array.from($("stateChoices").querySelectorAll("input:checked"));
@@ -230,8 +230,8 @@ async function refreshPublishCities() {
     block.append(search, datalist, select);
     wrap.appendChild(block);
     await fillCitySelect(select, uf);
-    datalist.innerHTML = Array.from(select.options).slice(1).map(option => `<option value="${option.value.replace(/&/g,"&amp;").replace(/"/g,"&quot;")}">`).join("");
-    search.addEventListener("change", () => { const typed = search.value.trim(); const option = Array.from(select.options).find((item,index) => index > 0 && item.value.toLocaleLowerCase("pt-BR") === typed.toLocaleLowerCase("pt-BR")); if (option) option.selected = true; search.value = ""; });
+    datalist.innerHTML = Array.from(select.options).slice(1).map(option => `<option value="${option.value.replace(/&/g,"&amp;").replace(/"/g,"&quot;")}, ${uf}">`).join("");
+    search.addEventListener("change", () => { const typed = search.value.trim(); const normalized = typed.toLocaleLowerCase("pt-BR").replace(/,?\\s*[a-z]{2}$/i, "").trim(); const option = Array.from(select.options).find((item,index) => index > 0 && item.value.toLocaleLowerCase("pt-BR") === normalized); if (option) { option.selected = true; search.value = option.value + ", " + uf; } else { search.value = ""; } });
     select.multiple = true;
     select.size = 5;
   }
@@ -543,7 +543,7 @@ async function loadProfileState() {
     await fillCitySelect($("profileCity"), profileStateCode, profileCityName || "");
     const cities = await getCities(profileStateCode);
     $("profileCityOptions").innerHTML = cities.map(city => `<option value="${city.replace(/&/g,"&amp;").replace(/"/g,"&quot;")}">`).join("");
-    $("profileCitySearch").value = profileCityName || "";
+    $("profileCitySearch").value = profileCityName ? profileCityName + ", " + profileStateCode : "";
     $("profileCitySearch").disabled = false;
   } else {
     $("profileCityWrap").classList.add("hidden");
