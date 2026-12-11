@@ -201,11 +201,12 @@ $("signupForm").addEventListener("submit", async event => {
   setBusy(button, true, "CRIAR CONTA");
   try {
     const birthDate = $("birthDate").value;
+    const signupEmail = $("signupEmail").value.trim();
     if (birthDate > new Date().toISOString().slice(0,10)) {
       throw new Error("A data de nascimento não pode ser futura.");
     }
     const { data, error } = await sb.auth.signUp({
-      email: $("signupEmail").value.trim(),
+      email: signupEmail,
       password: $("signupPassword").value,
       options: {
         // Return to the page where the user started signup, not localhost.
@@ -223,7 +224,7 @@ $("signupForm").addEventListener("submit", async event => {
       await updateAuthUI();
       showMessage("Cadastro realizado. Sua conta já está conectada.");
     } else {
-      $("loginEmail").value = $( "signupEmail" ).value.trim();
+      $("loginEmail").value = signupEmail;
       $("resendConfirmationButton").classList.remove("hidden");
       showAuthPanel("login");
       showMessage("Cadastro iniciado! Confira seu e-mail. Se não recebeu a mensagem, toque em Reenviar confirmação de e-mail.");
