@@ -170,10 +170,10 @@ const brazilStates = [["AC","Acre"],["AL","Alagoas"],["AP","Amapá"],["AM","Amaz
 $("stateChoices").innerHTML = brazilStates.map(([uf,name]) => '<label><input type="checkbox" value="'+uf+'"> '+name+'</label>').join("");
 $("profileState").innerHTML += brazilStates.map(([uf,name]) => '<option value="'+uf+'">'+name+'</option>').join("");
 const cityCache = {};
-$("profileStateOptions").innerHTML = brazilStates.map(([uf,name]) => `<option value="${name}">`).join("");
-$("publishStateOptions").innerHTML = brazilStates.map(([uf,name]) => `<option value="${name}">`).join("");
-$("stateSearch").addEventListener("change", async () => { const typed = $("stateSearch").value.trim(); const match = brazilStates.find(([uf,name]) => name.toLocaleLowerCase("pt-BR") === typed.toLocaleLowerCase("pt-BR")); if (!match) return; const checkbox = $("stateChoices").querySelector(`input[value="${match[0]}"]`); if (checkbox && !checkbox.checked) { checkbox.checked = true; await refreshPublishCities(); } $("stateSearch").value = ""; });
-$("profileStateSearch").addEventListener("change", () => { const match = brazilStates.find(([uf,name]) => name.toLocaleLowerCase("pt-BR") === $("profileStateSearch").value.trim().toLocaleLowerCase("pt-BR")); $("profileState").value = match ? match[0] : ""; $("profileState").dispatchEvent(new Event("change")); });
+$("profileStateOptions").innerHTML = brazilStates.map(([uf,name]) => `<option value="${name}, ${uf}">`).join("");
+$("publishStateOptions").innerHTML = brazilStates.map(([uf,name]) => `<option value="${name}, ${uf}">`).join("");
+$("stateSearch").addEventListener("change", async () => { const typed = $("stateSearch").value.trim(); const normalized = typed.toLocaleLowerCase("pt-BR").replace(/,\s*[a-z]{2}$/i, "").trim(); const match = brazilStates.find(([uf,name]) => name.toLocaleLowerCase("pt-BR") === normalized); if (!match) return; const checkbox = $("stateChoices").querySelector(`input[value="${match[0]}"]`); if (checkbox && !checkbox.checked) { checkbox.checked = true; await refreshPublishCities(); } $("stateSearch").value = ""; });
+$("profileStateSearch").addEventListener("change", () => { const typed = $("profileStateSearch").value.trim(); const normalized = typed.toLocaleLowerCase("pt-BR").replace(/,\s*[a-z]{2}$/i, "").trim(); const match = brazilStates.find(([uf,name]) => name.toLocaleLowerCase("pt-BR") === normalized); $("profileState").value = match ? match[0] : ""; $("profileState").dispatchEvent(new Event("change")); });
 async function getCities(uf) {
   if (cityCache[uf]) return cityCache[uf];
   const response = await fetch("https://servicodados.ibge.gov.br/api/v1/localidades/estados/" + uf + "/municipios?orderBy=nome");
