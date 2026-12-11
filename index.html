@@ -52,6 +52,7 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 </form>
 <div id="signupPrompt" style="margin-top:16px">
 <button id="showSignupButton" type="button" style="background:none;color:#1264a3;padding:4px 0;text-decoration:underline">Criar conta</button>
+<button id="resendConfirmationButton" type="button" class="secondary hidden" style="margin-top:10px">REENVIAR CONFIRMAÇÃO DE E-MAIL</button>
 </div>
 </div>
 <div id="signupPanel" class="hidden">
@@ -181,7 +182,13 @@ $("loginForm").addEventListener("submit", async event => {
     await updateAuthUI();
     showMessage("Login realizado com sucesso.");
   } catch (error) {
-    showMessage(error.message || "Não foi possível entrar. Confira seu e-mail e sua senha.", true);
+    const message = error.message || "Não foi possível entrar. Confira seu e-mail e sua senha.";
+    if (/email not confirmed/i.test(message)) {
+      $("resendConfirmationButton").classList.remove("hidden");
+      showMessage("Seu e-mail ainda não foi confirmado. Confira o endereço informado e toque em Reenviar confirmação de e-mail.", true);
+    } else {
+      showMessage(message, true);
+    }
   } finally {
     setBusy(button, false, "ENTRAR");
   }
@@ -216,12 +223,39 @@ $("signupForm").addEventListener("submit", async event => {
       await updateAuthUI();
       showMessage("Cadastro realizado. Sua conta já está conectada.");
     } else {
-      showMessage("Cadastro iniciado! Confira seu e-mail para confirmar a conta. Depois volte aqui e entre com sua senha.");
+      $("loginEmail").value = $( "signupEmail" ).value.trim();
+      $("resendConfirmationButton").classList.remove("hidden");
+      showAuthPanel("login");
+      showMessage("Cadastro iniciado! Confira seu e-mail. Se não recebeu a mensagem, toque em Reenviar confirmação de e-mail.");
     }
   } catch (error) {
     showMessage(error.message || "Não foi possível criar a conta.", true);
   } finally {
     setBusy(button, false, "CRIAR CONTA");
+  }
+});
+
+$("resendConfirmationButton").addEventListener("click", async () => {
+  clearMessage();
+  const email = $("loginEmail").value.trim();
+  if (!email) {
+    showMessage("Digite seu e-mail no campo Email antes de solicitar o reenvio.", true);
+    return;
+  }
+  const button = $("resendConfirmationButton");
+  setBusy(button, true, "REENVIAR CONFIRMAÇÃO DE E-MAIL");
+  try {
+    const { error } = await sb.auth.resend({
+      type: "signup",
+      email,
+      options: { emailRedirectTo: "https://lucassilvalivres-cloud.github.io/Facillity-2.0/" }
+    });
+    if (error) throw error;
+    showMessage("Solicitação enviada. Verifique sua caixa de entrada e a pasta Spam.");
+  } catch (error) {
+    showMessage(error.message || "Não foi possível reenviar o e-mail.", true);
+  } finally {
+    setBusy(button, false, "REENVIAR CONFIRMAÇÃO DE E-MAIL");
   }
 });
 
