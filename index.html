@@ -572,7 +572,8 @@ async function loadProfileState() {
   if (profileStateCode) {
     $("profileCityWrap").classList.remove("hidden");
     await fillCitySelect($("profileCity"), profileStateCode, profileCityName || "");
-    $("profileCitySearch").value = profileCityName ? profileCityName + ", " + profileStateCode : "";\n    setupCitySearch($("profileCitySearch"), $("profileCityOptions"), $("profileCity"), profileStateCode);
+    $("profileCitySearch").value = profileCityName ? profileCityName + ", " + profileStateCode : "";
+    setupCitySearch($("profileCitySearch"), $("profileCityOptions"), $("profileCity"), profileStateCode);
     $("profileCitySearch").disabled = false;
   } else {
     $("profileCityWrap").classList.add("hidden");
