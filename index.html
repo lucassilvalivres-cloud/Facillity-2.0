@@ -361,32 +361,20 @@ $("loginForm").addEventListener("submit", async event => {
   event.preventDefault();
   clearMessage();
   const button = $("loginButton");
-  const email = $("loginEmail").value.trim();
-  const password = $("loginPassword").value;
   setBusy(button, true, "ENTRAR");
   try {
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    const { error } = await sb.auth.signInWithPassword({
+      email: $("loginEmail").value.trim(),
+      password: $("loginPassword").value
+    });
     if (error) throw error;
-    if (!data?.session?.user) throw new Error("O acesso não foi concluído. Confira seu e-mail e sua senha e tente novamente.");
-    currentUser = data.session.user;
-    try {
-      await updateAuthUI();
-      $("loginForm").reset();
-    } catch (uiError) {
-      $("loginPanel").classList.add("hidden");
-      $("signedIn").classList.remove("hidden");
-      $("publishCard").classList.remove("hidden");
-      $("profileMenuWrap").classList.remove("hidden");
-      $("welcome").textContent = "Você está conectado como " + (currentUser.user_metadata?.full_name || currentUser.email || "usuário") + ".";
-      showMessage("Seu acesso foi confirmado, mas houve um problema ao carregar algumas informações: " + (uiError.message || "tente atualizar a página."), true);
-    }
+    $("loginForm").reset();
+    await updateAuthUI();
   } catch (error) {
-    $("loginEmail").value = email;
-    $("loginPassword").value = password;
     const message = error.message || "Não foi possível entrar. Confira seu e-mail e sua senha.";
     if (/email not confirmed/i.test(message)) {
       $("resendConfirmationButton").classList.remove("hidden");
-      showMessage("Seu e-mail ainda não foi confirmado. Toque em Reenviar confirmação de e-mail.", true);
+      showMessage("Seu e-mail ainda não foi confirmado. Confira o endereço informado e toque em Reenviar confirmação de e-mail.", true);
     } else {
       showMessage(message, true);
     }
