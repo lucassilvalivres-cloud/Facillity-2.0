@@ -13,7 +13,11 @@ header h1{margin:0;font-size:30px;letter-spacing:2px}
 header p{margin:8px 0 0;color:#cbd7e4}
 .header-inner{max-width:750px;margin:auto;position:relative}
 .profile-menu-wrap{position:absolute;right:0;top:0}
-.profile-trigger{background:#fff;color:#10243a;border-radius:24px;padding:10px 14px;display:flex;align-items:center;gap:7px}
+.profile-trigger{background:#fff;color:#10243a;border-radius:24px;padding:7px 13px 7px 7px;display:flex;align-items:center;gap:8px}
+.profile-avatar{width:30px;height:30px;border-radius:50%;object-fit:cover;background:#dce6ef;display:inline-flex;align-items:center;justify-content:center;color:#10243a;font-weight:bold;overflow:hidden}
+.profile-avatar img{width:100%;height:100%;object-fit:cover}
+.profile-photo-action{background:#edf4fb!important;color:#1264a3!important;font-weight:bold!important}
+.profile-photo-hint{font-size:12px;color:#718096;padding:7px 12px;line-height:1.4}
 .profile-dropdown{position:absolute;right:0;top:48px;width:190px;background:#fff;color:#17283b;border-radius:12px;box-shadow:0 8px 28px #0003;padding:7px;z-index:20;text-align:left}
 .profile-dropdown button{display:block;width:100%;text-align:left;background:transparent;color:#17283b;padding:12px;border-radius:8px;font-weight:normal}
 .profile-dropdown button:hover{background:#edf4fb}
@@ -47,13 +51,16 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 <header>
 <div class="header-inner">
 <div class="profile-menu-wrap hidden" id="profileMenuWrap">
-<button class="profile-trigger" id="profileMenuButton" type="button" aria-expanded="false">👤 Perfil ▾</button>
+<button class="profile-trigger" id="profileMenuButton" type="button" aria-expanded="false"><span class="profile-avatar" id="headerAvatar">👤</span><span>Perfil ▾</span></button>
 <div class="profile-dropdown hidden" id="profileDropdown">
+<button type="button" class="profile-photo-action" id="menuChangePhoto">Adicionar/trocar foto</button>
+<div class="profile-photo-hint">Sua foto aparecerá no perfil.</div>
 <button type="button" id="menuSettings">Configurações</button>
 <button type="button" id="menuEditData">Editar dados</button>
 <button type="button" id="menuPlans">Planos</button>
 <button type="button" class="menu-logout" id="menuLogout">Sair da conta</button>
 </div>
+<input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden">
 </div>
 <h1>FACILLITY 2.0</h1>
 <p>Conectando oportunidades</p>
@@ -447,17 +454,68 @@ $("editDataForm").addEventListener("submit", async event => {
   }
 });
 
+function renderProfileAvatar(url) {
+  const holder = $("headerAvatar");
+  holder.innerHTML = "";
+  if (url) {
+    const img = document.createElement("img");
+    img.src = url;
+    img.alt = "Foto de perfil";
+    holder.appendChild(img);
+  } else {
+    holder.textContent = "👤";
+  }
+}
+$("menuChangePhoto").addEventListener("click", () => {
+  $("profileDropdown").classList.add("hidden");
+  $("profilePhotoInput").click();
+});
+$("profilePhotoInput").addEventListener("change", async () => {
+  const file = $("profilePhotoInput").files?.[0];
+  if (!file || !currentUser) return;
+  if (!["image/jpeg","image/png","image/webp"].includes(file.type)) {
+    showMessage("Escolha uma imagem JPG, PNG ou WEBP.", true);
+    $("profilePhotoInput").value = "";
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    showMessage("A foto deve ter no máximo 5 MB.", true);
+    $("profilePhotoInput").value = "";
+    return;
+  }
+  const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+  const path = currentUser.id + "/" + crypto.randomUUID() + "." + ext;
+  try {
+    showMessage("Enviando sua foto de perfil...");
+    const { error: uploadError } = await sb.storage.from("profile-photos").upload(path, file, {
+      cacheControl: "3600", upsert: false, contentType: file.type
+    });
+    if (uploadError) throw uploadError;
+    const { data: publicData } = sb.storage.from("profile-photos").getPublicUrl(path);
+    const { error: saveError } = await sb.from("profiles").upsert({
+      id: currentUser.id, avatar_url: publicData.publicUrl
+    }, { onConflict: "id" });
+    if (saveError) throw saveError;
+    renderProfileAvatar(publicData.publicUrl);
+    showMessage("Foto de perfil atualizada.");
+  } catch (error) {
+    showMessage("Não foi possível atualizar a foto: " + (error.message || "tente novamente."), true);
+  } finally {
+    $("profilePhotoInput").value = "";
+  }
+});
 async function loadProfileState() {
   profileStateCode = null;
   profileCityName = null;
   $("profileState").value = "";
-  const { data, error } = await sb.from("profiles").select("state_code, city_name").eq("id", currentUser.id).maybeSingle();
+  const { data, error } = await sb.from("profiles").select("state_code, city_name, avatar_url").eq("id", currentUser.id).maybeSingle();
   if (error) {
     $("profileStateStatus").textContent = "Não foi possível carregar sua localização: " + error.message;
     return;
   }
   profileStateCode = data?.state_code || null;
   profileCityName = data?.city_name || null;
+  renderProfileAvatar(data?.avatar_url || "");
   $("profileState").value = profileStateCode || "";
   if (profileStateCode) {
     $("profileCityWrap").classList.remove("hidden");
