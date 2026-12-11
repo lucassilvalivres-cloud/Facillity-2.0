@@ -213,7 +213,7 @@ function setupCitySearch(input, list, select, uf, multiple=false, summary=null) 
     const option = Array.from(select.options).find(o => o.value === city);
     if (option) { if (multiple) option.selected = !option.selected; else { select.value = city; input.value = city + ", " + input.dataset.cityUf; } }
     if (multiple) { input.value = ""; if (summary) renderCityChips(summary,select,input.dataset.cityUf); render(); }
-    else hide();
+    else { if (summary) renderCityChips(summary,select,input.dataset.cityUf); hide(); }
   };
   const load = async () => { try { cities = await getCities(input.dataset.cityUf); render(); } catch(e) { list.innerHTML = "<button type='button'>Não foi possível carregar as cidades.</button>"; list.classList.remove("hidden"); } };
   input.addEventListener("focus", load); input.addEventListener("click", render); input.addEventListener("input", render);
@@ -246,7 +246,7 @@ $("profileState").addEventListener("change", async () => {
   wrap.classList.remove("hidden");
   await fillCitySelect($("profileCity"), uf);
   $("profileCitySearch").disabled = false;
-  setupCitySearch($("profileCitySearch"), $("profileCityOptions"), $("profileCity"), uf);
+  setupCitySearch($("profileCitySearch"), $("profileCityOptions"), $("profileCity"), uf, false, $("profileCityChips"));
   $("profileCitySearch").focus();
   renderCityChips($("profileCityChips"), $("profileCity"), uf);
 });
@@ -586,7 +586,7 @@ async function loadProfileState() {
     $("profileCityWrap").classList.remove("hidden");
     await fillCitySelect($("profileCity"), profileStateCode, profileCityName || "");
     $("profileCitySearch").value = profileCityName ? profileCityName + ", " + profileStateCode : "";
-    setupCitySearch($("profileCitySearch"), $("profileCityOptions"), $("profileCity"), profileStateCode);
+    setupCitySearch($("profileCitySearch"), $("profileCityOptions"), $("profileCity"), profileStateCode, false, $("profileCityChips"));
     $("profileCitySearch").disabled = false;
     if (profileCityName) { $("profileCity").value=profileCityName; renderCityChips($("profileCityChips"), $("profileCity"), profileStateCode); }
   } else {
