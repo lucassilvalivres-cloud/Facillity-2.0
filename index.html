@@ -137,8 +137,8 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 <label for="description">Descrição</label>
 <textarea id="description" required maxlength="5000" placeholder="Descreva sua oportunidade..."></textarea>
 <label for="targetMode">Onde deseja divulgar esta oportunidade?</label>
-<select id="targetMode"><option value="HOME">Minha região (localização do perfil)</option><option value="BR">Brasil inteiro</option><option value="STATES">Escolher estados</option></select>
-<div id="stateChoices" class="region-grid hidden"></div>
+<select id="targetMode"><option value="STATES">Selecionar estado</option></select>
+<div id="stateChoices" class="region-grid"></div>
 <div id="publishCityChoices" class="hidden"></div>
 <label for="media">Adicionar fotos ou vídeos</label>
 <input id="media" type="file" accept="image/*,video/*" multiple>
@@ -650,13 +650,9 @@ $("publishForm").addEventListener("submit", async event => {
     }
     let targetRegions = [];
     let targetCities = [];
-    if ($("targetMode").value === "BR") {
-      targetRegions = ["BR"];
-    } else if ($("targetMode").value === "STATES") {
-      targetRegions = Array.from($("stateChoices").querySelectorAll("input:checked")).map(input => input.value);
-      if (!targetRegions.length) throw new Error("Escolha pelo menos um estado para divulgar.");
-      targetCities = Array.from($("publishCityChoices").querySelectorAll("select[data-uf]")).flatMap(select => Array.from(select.selectedOptions).map(option => select.dataset.uf + "|" + option.value).filter(value => !value.endsWith("|")));
-    } else {
+    targetRegions = Array.from($("stateChoices").querySelectorAll("input:checked")).map(input => input.value);
+    targetCities = Array.from($("publishCityChoices").querySelectorAll("select[data-uf]")).flatMap(select => Array.from(select.selectedOptions).map(option => select.dataset.uf + "|" + option.value).filter(value => !value.endsWith("|")));
+    if (!targetRegions.length) {
       if (!profileStateCode) throw new Error("Antes de publicar, informe onde você mora em Perfil > Configurações. Essa será sua região inicial de divulgação.");
       targetRegions = [profileStateCode];
       targetCities = profileCityName ? [profileStateCode + "|" + profileCityName] : [];
@@ -672,7 +668,7 @@ $("publishForm").addEventListener("submit", async event => {
     });
     if (error) throw error;
     $("publishForm").reset();
-    $("targetMode").value = "HOME";
+    $("targetMode").value = "STATES";
     $("stateChoices").classList.add("hidden");
     $("publishCityChoices").classList.add("hidden");
     $("publishCityChoices").innerHTML = "";
