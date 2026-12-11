@@ -323,6 +323,10 @@ function renderOpportunities(items) {
     article.className = "item";
     const author = document.createElement("small");
     author.textContent = "Publicado por: " + (item.author_name || "Usuário Facillity");
+    const reach = document.createElement("small");
+    const regionNames = { AC:"Acre", AL:"Alagoas", AP:"Amapá", AM:"Amazonas", BA:"Bahia", CE:"Ceará", DF:"Distrito Federal", ES:"Espírito Santo", GO:"Goiás", MA:"Maranhão", MT:"Mato Grosso", MS:"Mato Grosso do Sul", MG:"Minas Gerais", PA:"Pará", PB:"Paraíba", PR:"Paraná", PE:"Pernambuco", PI:"Piauí", RJ:"Rio de Janeiro", RN:"Rio Grande do Norte", RS:"Rio Grande do Sul", RO:"Rondônia", RR:"Roraima", SC:"Santa Catarina", SP:"São Paulo", SE:"Sergipe", TO:"Tocantins" };
+    const regions = Array.isArray(item.target_regions) ? item.target_regions : ["BR"];
+    reach.textContent = regions.includes("BR") ? "Divulgação: Brasil inteiro" : "Divulgação: " + regions.map(code => regionNames[code] || code).join(", ");
     const title = document.createElement("h3");
     title.textContent = escapeText(item.title);
     const description = document.createElement("p");
@@ -343,7 +347,7 @@ function renderOpportunities(items) {
     });
     const date = document.createElement("small");
     date.textContent = "Publicado em: " + formatDate(item.created_at);
-    article.append(author, title, description, media, date);
+    article.append(author, reach, title, description, media, date);
     if (currentUser && item.owner_id === currentUser.id) {
       const remove = document.createElement("button");
       remove.className = "delete";
