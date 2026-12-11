@@ -114,12 +114,16 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 <button id="cancelEditData" type="button" class="secondary">CANCELAR</button>
 </form>
 </div>
+<div class="edit-fields hidden" id="settingsPanel">
+<h3>Configurações</h3>
 <div class="region-profile" id="profileSettings">
-<label for="profileState">Em qual estado você deseja receber oportunidades?</label>
+<p>Informe onde você mora. Essa localização será usada como destino inicial das suas divulgações, caso você não escolha outro estado ao publicar.</p>
+<label for="profileState">Estado onde você mora</label>
 <select id="profileState"><option value="">Selecione seu estado</option></select>
-<div id="profileCityWrap" class="hidden"><label for="profileCity">Cidade (opcional)</label><select id="profileCity" disabled><option value="">Primeiro selecione o estado</option></select></div>
+<div id="profileCityWrap" class="hidden"><label for="profileCity">Cidade onde você mora (opcional)</label><select id="profileCity" disabled><option value="">Primeiro selecione o estado</option></select></div>
 <button id="saveProfileState" type="button" class="secondary">SALVAR LOCALIZAÇÃO</button>
-<small id="profileStateStatus" class="notice">Escolha seu estado. A lista de cidades aparecerá depois.</small>
+<small id="profileStateStatus" class="notice">Informe seu estado e, se quiser, sua cidade.</small>
+</div>
 </div>
 
 </div>
@@ -133,7 +137,7 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 <label for="description">Descrição</label>
 <textarea id="description" required maxlength="5000" placeholder="Descreva sua oportunidade..."></textarea>
 <label for="targetMode">Onde deseja divulgar esta oportunidade?</label>
-<select id="targetMode"><option value="BR">Brasil inteiro</option><option value="STATES">Escolher estados</option></select>
+<select id="targetMode"><option value="HOME">Minha região (localização do perfil)</option><option value="BR">Brasil inteiro</option><option value="STATES">Escolher estados</option></select>
 <div id="stateChoices" class="region-grid hidden"></div>
 <div id="publishCityChoices" class="hidden"></div>
 <label for="media">Adicionar fotos ou vídeos</label>
@@ -417,7 +421,8 @@ $("profileMenuButton").addEventListener("click", () => {
 });
 $("menuSettings").addEventListener("click", () => {
   $("profileDropdown").classList.add("hidden");
-  $("profileSettings").scrollIntoView({behavior:"smooth", block:"center"});
+  $("settingsPanel").classList.remove("hidden");
+  $("settingsPanel").scrollIntoView({behavior:"smooth", block:"center"});
 });
 $("menuEditData").addEventListener("click", () => {
   $("profileDropdown").classList.add("hidden");
@@ -524,7 +529,7 @@ async function loadProfileState() {
     $("profileCityWrap").classList.add("hidden");
   }
   const stateName = brazilStates.find(([uf]) => uf === profileStateCode)?.[1] || profileStateCode;
-  $("profileStateStatus").textContent = profileStateCode ? "Localização salva: " + stateName + (profileCityName ? " — " + profileCityName : " — todo o estado") : "Escolha seu estado para ver oportunidades da sua região.";
+  $("profileStateStatus").textContent = profileStateCode ? "Localização salva: " + stateName + (profileCityName ? " — " + profileCityName : " — estado inteiro como região inicial") : "Informe onde você mora. Essa será a região inicial das suas divulgações.";
 }
 
 $("saveProfileState").addEventListener("click", async () => {
@@ -538,7 +543,7 @@ $("saveProfileState").addEventListener("click", async () => {
   if (error) { alert("Não foi possível salvar seu estado: " + error.message); return; }
   profileStateCode = selected;
   profileCityName = city;
-  $("profileStateStatus").textContent = "Localização salva: " + (brazilStates.find(([uf]) => uf === selected)?.[1] || selected) + (city ? " — " + city : " — todo o estado");
+  $("profileStateStatus").textContent = "Localização salva: " + (brazilStates.find(([uf]) => uf === selected)?.[1] || selected) + (city ? " — " + city : " — estado inteiro como região inicial");
   await loadOpportunities();
 });
 
@@ -553,13 +558,7 @@ async function loadOpportunities() {
     list.textContent = "Não foi possível carregar as oportunidades: " + error.message;
     return;
   }
-  const visibleItems = (data || []).filter(item => {
-    const regions = Array.isArray(item.target_regions) && item.target_regions.length ? item.target_regions : ["BR"];
-    const cityTargets = Array.isArray(item.target_cities) ? item.target_cities : [];
-    const hasCityTargetsForState = profileStateCode && cityTargets.some(value => value.startsWith(profileStateCode + "|"));
-    const cityMatches = !hasCityTargetsForState || (profileCityName && cityTargets.includes(profileStateCode + "|" + profileCityName));
-    return regions.includes("BR") || (profileStateCode && regions.includes(profileStateCode) && cityMatches) || item.owner_id === currentUser.id;
-  });
+  const visibleItems = (data || []).filter(item => item.owner_id === currentUser.id);
   renderOpportunities(visibleItems);
 }
 
@@ -649,9 +648,19 @@ $("publishForm").addEventListener("submit", async event => {
       const { data } = sb.storage.from(BUCKET).getPublicUrl(path);
       urls.push(data.publicUrl);
     }
-    const targetRegions = $("targetMode").value === "BR" ? ["BR"] : Array.from($("stateChoices").querySelectorAll("input:checked")).map(input => input.value);
-    if (!targetRegions.length) throw new Error("Escolha pelo menos um estado para divulgar.");
-    const targetCities = Array.from($("publishCityChoices").querySelectorAll("select[data-uf]")).flatMap(select => Array.from(select.selectedOptions).map(option => select.dataset.uf + "|" + option.value).filter(value => !value.endsWith("|")));
+    let targetRegions = [];
+    let targetCities = [];
+    if ($("targetMode").value === "BR") {
+      targetRegions = ["BR"];
+    } else if ($("targetMode").value === "STATES") {
+      targetRegions = Array.from($("stateChoices").querySelectorAll("input:checked")).map(input => input.value);
+      if (!targetRegions.length) throw new Error("Escolha pelo menos um estado para divulgar.");
+      targetCities = Array.from($("publishCityChoices").querySelectorAll("select[data-uf]")).flatMap(select => Array.from(select.selectedOptions).map(option => select.dataset.uf + "|" + option.value).filter(value => !value.endsWith("|")));
+    } else {
+      if (!profileStateCode) throw new Error("Antes de publicar, informe onde você mora em Perfil > Configurações. Essa será sua região inicial de divulgação.");
+      targetRegions = [profileStateCode];
+      targetCities = profileCityName ? [profileStateCode + "|" + profileCityName] : [];
+    }
     const { error } = await sb.from("opportunities").insert({
       target_regions: targetRegions,
       target_cities: targetCities,
@@ -663,6 +672,7 @@ $("publishForm").addEventListener("submit", async event => {
     });
     if (error) throw error;
     $("publishForm").reset();
+    $("targetMode").value = "HOME";
     $("stateChoices").classList.add("hidden");
     $("publishCityChoices").classList.add("hidden");
     $("publishCityChoices").innerHTML = "";
