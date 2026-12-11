@@ -137,9 +137,9 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 <input id="title" required maxlength="150" placeholder="Ex.: Procuro profissional">
 <label for="description">Descrição</label>
 <textarea id="description" required maxlength="5000" placeholder="Descreva sua oportunidade..."></textarea>
-<label for="targetMode">Onde deseja divulgar esta oportunidade?</label>
-<select id="targetMode"><option value="STATES">Selecionar estado</option></select>
-<div class="state-autocomplete"><input id="stateSearch" type="text" autocomplete="off" placeholder="Selecionar ou digitar estado"><div id="publishStateOptions" class="state-suggestions hidden"></div></div><div id="stateChoices" class="hidden"></div>
+<label for="stateSearch">Estado para divulgação</label>
+<select id="targetMode" class="hidden"><option value="STATES">Selecionar estado</option></select>
+<div class="state-autocomplete"><input id="stateSearch" type="text" autocomplete="off" placeholder="Pesquisar ou digitar o estado"><div id="publishStateOptions" class="state-suggestions hidden"></div></div><div id="stateChoices" class="hidden"></div>
 <div id="publishCityChoices" class="hidden"></div>
 <label for="media">Adicionar fotos ou vídeos</label>
 <input id="media" type="file" accept="image/*,video/*" multiple>
