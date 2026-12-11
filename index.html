@@ -418,6 +418,7 @@ async function loadOpportunities() {
   }
   const visibleItems = (data || []).filter(item => {
     const regions = Array.isArray(item.target_regions) && item.target_regions.length ? item.target_regions : ["BR"];
+    const cityTargets = Array.isArray(item.target_cities) ? item.target_cities : [];
     const hasCityTargetsForState = profileStateCode && cityTargets.some(value => value.startsWith(profileStateCode + "|"));
     const cityMatches = !hasCityTargetsForState || (profileCityName && cityTargets.includes(profileStateCode + "|" + profileCityName));
     return regions.includes("BR") || (profileStateCode && regions.includes(profileStateCode) && cityMatches) || item.owner_id === currentUser.id;
