@@ -238,7 +238,8 @@ async function updateAuthUI() {
     const name = currentUser.user_metadata?.full_name || currentUser.email || "usuário";
     $("welcome").textContent = "Você está conectado como " + name + ".";
     const emailConfirmed = !!currentUser.email_confirmed_at;
-    $("emailStatus").textContent = emailConfirmed ? "Seu e-mail já está confirmado." : "Seu e-mail ainda não foi confirmado.";
+    $("emailStatus").textContent = emailConfirmed ? "" : "Seu e-mail ainda não foi confirmado.";
+    $("emailStatus").classList.toggle("hidden", emailConfirmed);
     $("resendSignedInConfirmationButton").classList.toggle("hidden", emailConfirmed);
     await loadProfileState();
     await loadOpportunities();
@@ -261,7 +262,6 @@ $("loginForm").addEventListener("submit", async event => {
     if (error) throw error;
     $("loginForm").reset();
     await updateAuthUI();
-    showMessage("Login realizado com sucesso.");
   } catch (error) {
     const message = error.message || "Não foi possível entrar. Confira seu e-mail e sua senha.";
     if (/email not confirmed/i.test(message)) {
@@ -303,7 +303,6 @@ $("signupForm").addEventListener("submit", async event => {
     $("signupForm").reset();
     if (data.session) {
       await updateAuthUI();
-      showMessage("Cadastro realizado. Sua conta já está conectada.");
     } else {
       $("loginEmail").value = signupEmail;
       $("resendConfirmationButton").classList.remove("hidden");
