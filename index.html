@@ -31,6 +31,7 @@ button:disabled{opacity:.5}
 .hidden{display:none!important}
 .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 footer{text-align:center;padding:20px;color:#718096;font-size:12px}
+.region-profile{margin-top:14px;padding:12px;border:1px solid #d9e2ec;border-radius:8px}.region-profile label{display:block;margin-bottom:6px}.region-profile select{margin-bottom:8px}.region-profile small{display:block;margin-top:8px}
 </style>
 </head>
 <body>
@@ -75,6 +76,12 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 <p id="welcome"></p>
 <p id="emailStatus" class="notice"></p>
 <button id="resendSignedInConfirmationButton" class="secondary hidden" type="button">REENVIAR CONFIRMAÇÃO DE E-MAIL</button>
+<div class="region-profile">
+<label for="profileState">Em qual estado você deseja receber oportunidades?</label>
+<select id="profileState"><option value="">Selecione seu estado</option></select>
+<button id="saveProfileState" type="button" class="secondary">SALVAR MEU ESTADO</button>
+<small id="profileStateStatus" class="notice">Escolha seu estado para personalizar as oportunidades exibidas.</small>
+</div>
 <div class="actions"><button id="logoutButton" class="secondary" type="button">SAIR DA CONTA</button></div>
 </div>
 </section>
@@ -110,8 +117,10 @@ const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
 const $ = id => document.getElementById(id);
 let currentUser = null;
+let profileStateCode = null;
 const brazilStates = [["AC","Acre"],["AL","Alagoas"],["AP","Amapá"],["AM","Amazonas"],["BA","Bahia"],["CE","Ceará"],["DF","Distrito Federal"],["ES","Espírito Santo"],["GO","Goiás"],["MA","Maranhão"],["MT","Mato Grosso"],["MS","Mato Grosso do Sul"],["MG","Minas Gerais"],["PA","Pará"],["PB","Paraíba"],["PR","Paraná"],["PE","Pernambuco"],["PI","Piauí"],["RJ","Rio de Janeiro"],["RN","Rio Grande do Norte"],["RS","Rio Grande do Sul"],["RO","Rondônia"],["RR","Roraima"],["SC","Santa Catarina"],["SP","São Paulo"],["SE","Sergipe"],["TO","Tocantins"]];
 $("stateChoices").innerHTML = brazilStates.map(([uf,name]) => '<label><input type="checkbox" value="'+uf+'"> '+name+'</label>').join("");
+$("profileState").innerHTML += brazilStates.map(([uf,name]) => '<option value="'+uf+'">'+name+'</option>').join("");
 $("targetMode").addEventListener("change", () => $("stateChoices").classList.toggle("hidden", $("targetMode").value !== "STATES"));
 
 function showMessage(message, isError=false) {
@@ -168,6 +177,7 @@ async function updateAuthUI() {
     const emailConfirmed = !!currentUser.email_confirmed_at;
     $("emailStatus").textContent = emailConfirmed ? "Seu e-mail já está confirmado." : "Seu e-mail ainda não foi confirmado.";
     $("resendSignedInConfirmationButton").classList.toggle("hidden", emailConfirmed);
+    await loadProfileState();
     await loadOpportunities();
   } else {
     $("list").className = "empty";
@@ -295,6 +305,32 @@ $("logoutButton").addEventListener("click", async () => {
   }
 });
 
+async function loadProfileState() {
+  profileStateCode = null;
+  $("profileState").value = "";
+  const { data, error } = await sb.from("profiles").select("state_code").eq("id", currentUser.id).maybeSingle();
+  if (error) {
+    $("profileStateStatus").textContent = "Não foi possível carregar seu estado: " + error.message;
+    return;
+  }
+  profileStateCode = data?.state_code || null;
+  $("profileState").value = profileStateCode || "";
+  $("profileStateStatus").textContent = profileStateCode ? "Estado salvo: " + (brazilStates.find(([uf]) => uf === profileStateCode)?.[1] || profileStateCode) : "Escolha seu estado para ver oportunidades da sua região.";
+}
+
+$("saveProfileState").addEventListener("click", async () => {
+  if (!currentUser) return;
+  const selected = $("profileState").value;
+  if (!selected) { alert("Selecione seu estado antes de salvar."); return; }
+  $("saveProfileState").disabled = true;
+  const { error } = await sb.from("profiles").update({ state_code: selected }).eq("id", currentUser.id);
+  $("saveProfileState").disabled = false;
+  if (error) { alert("Não foi possível salvar seu estado: " + error.message); return; }
+  profileStateCode = selected;
+  $("profileStateStatus").textContent = "Estado salvo: " + (brazilStates.find(([uf]) => uf === selected)?.[1] || selected);
+  await loadOpportunities();
+});
+
 async function loadOpportunities() {
   const list = $("list");
   list.className = "empty";
@@ -306,7 +342,11 @@ async function loadOpportunities() {
     list.textContent = "Não foi possível carregar as oportunidades: " + error.message;
     return;
   }
-  renderOpportunities(data || []);
+  const visibleItems = (data || []).filter(item => {
+    const regions = Array.isArray(item.target_regions) && item.target_regions.length ? item.target_regions : ["BR"];
+    return regions.includes("BR") || (profileStateCode && regions.includes(profileStateCode)) || item.owner_id === currentUser.id;
+  });
+  renderOpportunities(visibleItems);
 }
 
 function renderOpportunities(items) {
