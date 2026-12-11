@@ -300,7 +300,7 @@ async function loadOpportunities() {
   list.className = "empty";
   list.textContent = "Carregando oportunidades...";
   const { data, error } = await sb.from("opportunities")
-    .select("id, owner_id, author_name, title, description, media_url, created_at")
+    .select("id, owner_id, author_name, title, description, media_url, target_regions, created_at")
     .order("created_at", { ascending: false });
   if (error) {
     list.textContent = "Não foi possível carregar as oportunidades: " + error.message;
