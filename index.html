@@ -46,7 +46,7 @@ button:disabled{opacity:.5}
 .state-autocomplete{position:relative}.state-suggestions{position:absolute;z-index:30;top:calc(100% - 12px);left:0;right:0;max-height:240px;overflow-y:auto;background:#fff;border:1px solid #ccd5df;border-radius:8px;box-shadow:0 5px 14px #0002}.state-suggestions button{display:block;width:100%;text-align:left;background:#fff;color:#17283b;border-radius:0;padding:11px 13px;font-size:15px;font-weight:normal;border-bottom:1px solid #edf0f3}.state-suggestions button:hover,.city-suggestions button:hover{background:#edf4fb}.city-autocomplete{position:relative}.city-suggestions{position:absolute;z-index:30;top:calc(100% - 12px);left:0;right:0;max-height:240px;overflow-y:auto;background:#fff;border:1px solid #ccd5df;border-radius:8px;box-shadow:0 5px 14px #0002}.city-suggestions button{display:block;width:100%;text-align:left;background:#fff;color:#17283b;border-radius:0;padding:11px 13px;font-size:15px;font-weight:normal;border-bottom:1px solid #edf0f3}.city-selected{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 12px}.selection-chip{display:inline-flex;align-items:center;gap:4px;background:#edf4fb;color:#234;padding:6px 9px;border-radius:18px;font-size:13px}.selection-chip button{background:transparent;color:#b83232;border:0;border-radius:0;width:auto;height:auto;min-width:0;padding:0 1px;line-height:1;font-size:14px;font-weight:bold;cursor:pointer}.selection-chips{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 12px}
 .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 footer{text-align:center;padding:20px;color:#718096;font-size:12px}
-.region-profile{margin-top:14px;padding:12px;border:1px solid #d9e2ec;border-radius:8px}.region-profile label{display:block;margin-bottom:6px}.region-profile select{margin-bottom:8px}.region-profile small{display:block;margin-top:8px}
+.region-profile{margin-top:14px;padding:12px;border:1px solid #d9e2ec;border-radius:8px}.region-profile label{display:block;margin-bottom:6px}.region-profile select{margin-bottom:8px}.region-profile small{display:block;margin-top:8px}.feed-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.feed-tools input,.feed-tools select{margin:0}.item-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.item-actions button{padding:8px 11px;font-size:13px}.favorite-btn{background:#edf4fb;color:#1264a3}.report-btn{background:#fff0f0;color:#a22}.status-active{color:#18794e}.status-paused{color:#9a6700}.status-completed{color:#536579}.legal-text{font-size:13px;line-height:1.5;color:#536579}
 </style>
 </head>
 <body>
@@ -140,6 +140,8 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 <textarea id="description" required maxlength="5000" placeholder="Descreva sua oportunidade..."></textarea>
 <label for="whatsappContact">Contato: WhatsApp</label>
 <input id="whatsappContact" type="tel" inputmode="tel" maxlength="20" placeholder="DDD + número do WhatsApp (opcional)">
+<label for="category">Categoria</label>
+<select id="category"><option>Outros</option><option>Emprego</option><option>Serviços</option><option>Produtos</option><option>Eventos</option><option>Parcerias</option><option>Doações</option><option>Imóveis</option><option>Veículos</option> </select>
 <label for="stateSearch">Estado para divulgação</label>
 <select id="targetMode" class="hidden"><option value="STATES">Selecionar estado</option></select>
 <div class="state-autocomplete"><input id="stateSearch" type="text" autocomplete="off" placeholder="Pesquisar ou digitar o estado"><div id="publishStateOptions" class="state-suggestions hidden"></div></div><div id="publishStateChips" class="selection-chips"></div><div id="stateChoices" class="hidden"></div>
@@ -152,9 +154,19 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 </section>
 
 <section class="card">
-<h2>Oportunidades publicadas</h2>
+<h2>Oportunidades</h2>
+<div id="feedTools" class="feed-tools hidden">
+<input id="feedSearch" placeholder="Pesquisar oportunidade" aria-label="Pesquisar oportunidade">
+<select id="feedCategory"><option value="">Todas as categorias</option><option>Emprego</option><option>Serviços</option><option>Produtos</option><option>Eventos</option><option>Parcerias</option><option>Doações</option><option>Imóveis</option><option>Veículos</option><option>Outros</option></select>
+<input id="feedState" placeholder="Filtrar por estado (ex.: MG)" maxlength="2">
+<input id="feedCity" placeholder="Filtrar por cidade">
+</div>
+<div class="actions hidden" id="feedTabs"><button type="button" id="allPostsButton">Todas as oportunidades</button><button type="button" class="secondary" id="myPostsButton">Minhas publicações</button><button type="button" class="secondary" id="favoritesButton">Favoritos</button></div>
 <div id="list" class="empty">Entre na sua conta para visualizar as oportunidades.</div>
 </section>
+<section class="card hidden" id="notificationPanel"><h2>Notificações de oportunidades</h2><label><input id="notificationsEnabled" type="checkbox" checked style="width:auto"> Quero receber avisos de novas oportunidades</label><button id="saveNotifications" type="button" class="secondary">Salvar preferências</button><div id="notificationList"></div></section>
+<section class="card hidden" id="adminPanel"><h2>Painel administrativo</h2><p>Denúncias recebidas</p><div id="adminReports"></div></section>
+<section class="card"><h2>Privacidade e segurança</h2><p class="legal-text">Compartilhe apenas informações necessárias. Seu WhatsApp ficará visível nas publicações em que você o informar. Não publique senhas, documentos ou dados financeiros.</p><details><summary>Termos de uso</summary><p class="legal-text">Use o Facillity 2.0 de forma legal e respeitosa. Você é responsável pelo conteúdo que publica. Não são permitidos golpes, discriminação, conteúdo ilegal ou informações enganosas. Publicações podem ser removidas após análise de denúncias.</p></details><details><summary>Política de privacidade</summary><p class="legal-text">O Facillity 2.0 utiliza os dados de cadastro e localização para oferecer os recursos da plataforma. O contato de WhatsApp é exibido publicamente somente quando informado na publicação. Não compartilhe dados sensíveis.</p></details></section>
 </main>
 <footer>FACILLITY 2.0 — Plataforma de oportunidades</footer>
 
@@ -625,7 +637,7 @@ async function loadOpportunities() {
   list.className = "empty";
   list.textContent = "Carregando oportunidades...";
   const { data, error } = await sb.from("opportunities")
-    .select("id, owner_id, author_name, title, description, whatsapp_contact, media_url, target_regions, target_cities, created_at")
+    .select("id, owner_id, author_name, title, description, whatsapp_contact, category, status, views_count, media_url, target_regions, target_cities, created_at")
     .order("created_at", { ascending: false });
   if (error) {
     list.textContent = "Não foi possível carregar as oportunidades: " + error.message;
@@ -754,6 +766,8 @@ $("publishForm").addEventListener("submit", async event => {
       title: $("title").value.trim(),
       description: $("description").value.trim(),
       whatsapp_contact: $("whatsappContact").value.trim(),
+      category: $("category").value,
+      status: "active",
       media_url: JSON.stringify(urls)
     });
     if (error) throw error;
