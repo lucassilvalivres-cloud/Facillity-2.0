@@ -632,97 +632,173 @@ $("saveProfileState").addEventListener("click", async () => {
   await loadOpportunities();
 });
 
+let feedMode = "all";
+let cachedOpportunities = [];
+let favoriteIds = new Set();
+let blockedUserIds = new Set();
+
 async function loadOpportunities() {
   const list = $("list");
   list.className = "empty";
   list.textContent = "Carregando oportunidades...";
-  const { data, error } = await sb.from("opportunities")
-    .select("id, owner_id, author_name, title, description, whatsapp_contact, category, status, views_count, media_url, target_regions, target_cities, created_at")
-    .order("created_at", { ascending: false });
-  if (error) {
-    list.textContent = "Não foi possível carregar as oportunidades: " + error.message;
-    return;
-  }
-  const visibleItems = (data || []).filter(item => item.owner_id === currentUser.id);
-  renderOpportunities(visibleItems);
+  const [postsResult, favoritesResult, blocksResult] = await Promise.all([
+    sb.from("opportunities").select("id, owner_id, author_name, title, description, whatsapp_contact, category, status, views_count, media_url, target_regions, target_cities, created_at").order("created_at", {ascending:false}),
+    sb.from("opportunity_favorites").select("opportunity_id").eq("user_id", currentUser.id),
+    sb.from("user_blocks").select("blocked_id").eq("blocker_id", currentUser.id)
+  ]);
+  if (postsResult.error) { list.textContent = "Não foi possível carregar as oportunidades: " + postsResult.error.message; return; }
+  if (favoritesResult.error) { list.textContent = "Não foi possível carregar favoritos: " + favoritesResult.error.message; return; }
+  if (blocksResult.error) { list.textContent = "Não foi possível carregar bloqueios: " + blocksResult.error.message; return; }
+  favoriteIds = new Set((favoritesResult.data || []).map(row => String(row.opportunity_id)));
+  blockedUserIds = new Set((blocksResult.data || []).map(row => row.blocked_id));
+  cachedOpportunities = (postsResult.data || []).filter(item => item.owner_id === currentUser.id || (item.status === "active" && !blockedUserIds.has(item.owner_id)));
+  $("feedTools").classList.remove("hidden");
+  $("feedTabs").classList.remove("hidden");
+  $("notificationPanel").classList.remove("hidden");
+  $("adminPanel").classList.toggle("hidden", currentUser.app_metadata?.role !== "admin");
+  if (currentUser.app_metadata?.role === "admin") loadAdminReports();
+  await loadNotificationPreferences();
+  renderFilteredOpportunities();
 }
+
+function renderFilteredOpportunities() {
+  const q = $("feedSearch").value.trim().toLocaleLowerCase("pt-BR");
+  const category = $("feedCategory").value;
+  const state = $("feedState").value.trim().toUpperCase();
+  const city = $("feedCity").value.trim().toLocaleLowerCase("pt-BR");
+  let items = cachedOpportunities.filter(item => {
+    if (feedMode === "mine" && item.owner_id !== currentUser.id) return false;
+    if (feedMode === "favorites" && !favoriteIds.has(String(item.id))) return false;
+    const text = [item.title,item.description,item.author_name].join(" ").toLocaleLowerCase("pt-BR");
+    if (q && !text.includes(q)) return false;
+    if (category && item.category !== category) return false;
+    if (state && !(item.target_regions || []).includes(state)) return false;
+    if (city && !(item.target_cities || []).some(value => value.toLocaleLowerCase("pt-BR").includes(city))) return false;
+    return true;
+  });
+  renderOpportunities(items);
+}
+
+["feedSearch","feedCategory","feedState","feedCity"].forEach(id => $(id).addEventListener(id === "feedSearch" || id === "feedCity" ? "input" : "change", renderFilteredOpportunities));
+$("allPostsButton").addEventListener("click",()=>{feedMode="all";renderFilteredOpportunities();});
+$("myPostsButton").addEventListener("click",()=>{feedMode="mine";renderFilteredOpportunities();});
+$("favoritesButton").addEventListener("click",()=>{feedMode="favorites";renderFilteredOpportunities();});
 
 function renderOpportunities(items) {
   const list = $("list");
   list.innerHTML = "";
   list.className = "";
-  if (!items.length) {
-    list.className = "empty";
-    list.textContent = "Ainda não existem oportunidades publicadas.";
-    return;
-  }
+  if (!items.length) { list.className = "empty"; list.textContent = "Nenhuma oportunidade encontrada com esses filtros."; return; }
   items.forEach(item => {
     const article = document.createElement("article");
     article.className = "item";
     const author = document.createElement("small");
     author.textContent = "Publicado por: " + (item.author_name || "Usuário Facillity");
     const reach = document.createElement("small");
-    const regionNames = { AC:"Acre", AL:"Alagoas", AP:"Amapá", AM:"Amazonas", BA:"Bahia", CE:"Ceará", DF:"Distrito Federal", ES:"Espírito Santo", GO:"Goiás", MA:"Maranhão", MT:"Mato Grosso", MS:"Mato Grosso do Sul", MG:"Minas Gerais", PA:"Pará", PB:"Paraíba", PR:"Paraná", PE:"Pernambuco", PI:"Piauí", RJ:"Rio de Janeiro", RN:"Rio Grande do Norte", RS:"Rio Grande do Sul", RO:"Rondônia", RR:"Roraima", SC:"Santa Catarina", SP:"São Paulo", SE:"Sergipe", TO:"Tocantins" };
+    const regionNames = {AC:"Acre",AL:"Alagoas",AP:"Amapá",AM:"Amazonas",BA:"Bahia",CE:"Ceará",DF:"Distrito Federal",ES:"Espírito Santo",GO:"Goiás",MA:"Maranhão",MT:"Mato Grosso",MS:"Mato Grosso do Sul",MG:"Minas Gerais",PA:"Pará",PB:"Paraíba",PR:"Paraná",PE:"Pernambuco",PI:"Piauí",RJ:"Rio de Janeiro",RN:"Rio Grande do Norte",RS:"Rio Grande do Sul",RO:"Rondônia",RR:"Roraima",SC:"Santa Catarina",SP:"São Paulo",SE:"Sergipe",TO:"Tocantins"};
     const regions = Array.isArray(item.target_regions) ? item.target_regions : ["BR"];
     const cityTargets = Array.isArray(item.target_cities) ? item.target_cities : [];
     const reachCities = cityTargets.map(value => value.split("|").slice(1).join("|"));
-    reach.textContent = regions.includes("BR") ? "Divulgação: Brasil inteiro" : "Divulgação: " + regions.map(code => regionNames[code] || code).join(", ") + (reachCities.length ? " — cidades: " + reachCities.join(", ") : " — estado inteiro");
-    const title = document.createElement("h3");
-    title.textContent = escapeText(item.title);
-    const description = document.createElement("p");
-    description.textContent = escapeText(item.description);
-    const contact = document.createElement("p");
-    if (item.whatsapp_contact) {
-      const digits = String(item.whatsapp_contact).replace(/\\D/g, "");
-      contact.textContent = "Contato: WhatsApp " + item.whatsapp_contact;
-      if (digits) {
-        const link = document.createElement("a");
-        link.href = "https://wa.me/" + (digits.startsWith("55") ? digits : "55" + digits);
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = "Conversar pelo WhatsApp";
-        contact.appendChild(document.createTextNode(" — "));
-        contact.appendChild(link);
-      }
-    }
-    const media = document.createElement("div");
-    media.className = "media";
+    reach.textContent = regions.includes("BR") ? "Divulgação: Brasil inteiro" : "Divulgação: " + regions.map(code=>regionNames[code]||code).join(", ") + (reachCities.length ? " — cidades: "+reachCities.join(", ") : " — estado inteiro");
+    const title = document.createElement("h3"); title.textContent = item.title;
+    const description = document.createElement("p"); description.textContent = item.description || "";
+    const category = document.createElement("small"); category.textContent = "Categoria: " + (item.category || "Outros") + " · ";
+    const status = document.createElement("small"); status.className = "status-" + (item.status || "active");
+    status.textContent = item.status === "paused" ? "Pausada" : item.status === "completed" ? "Concluída" : "Ativa";
+    const views = document.createElement("small"); views.textContent = " · Visualizações: " + (item.views_count || 0);
+    const media = document.createElement("div"); media.className = "media";
     mediaList(item.media_url).forEach(url => {
       if (!url || typeof url !== "string") return;
-      const element = document.createElement(url.match(/\.(mp4|webm|ogg)(\?|$)/i) ? "video" : "img");
-      if (element.tagName === "VIDEO") {
-        element.controls = true;
-        element.playsInline = true;
-      } else {
-        element.alt = "Mídia da oportunidade";
-      }
-      element.src = url;
-      media.appendChild(element);
+      const element = url.match(/\.(mp4|webm|ogg)(\?|$)/i) ? document.createElement("video") : document.createElement("img");
+      if (element.tagName === "VIDEO") { element.controls=true; element.playsInline=true; } else element.alt="Mídia da oportunidade";
+      element.src=url; media.appendChild(element);
     });
-    const date = document.createElement("small");
-    date.textContent = "Publicado em: " + formatDate(item.created_at);
-    article.append(author, reach, title, description);
-    if (item.whatsapp_contact) article.appendChild(contact);
-    article.append(media, date);
-    if (currentUser && item.owner_id === currentUser.id) {
-      const remove = document.createElement("button");
-      remove.className = "delete";
-      remove.textContent = "Excluir publicação";
-      remove.addEventListener("click", () => deleteOpportunity(item));
-      article.appendChild(document.createElement("br"));
-      article.appendChild(remove);
+    article.append(author, document.createElement("br"), reach, document.createElement("br"), category, status, views, title, description);
+    if (item.whatsapp_contact) {
+      const contact=document.createElement("p"); contact.textContent="Contato: WhatsApp "+item.whatsapp_contact;
+      const digits=String(item.whatsapp_contact).replace(/\D/g,"");
+      if(digits){const link=document.createElement("a");link.href="https://wa.me/"+(digits.startsWith("55")?digits:"55"+digits);link.target="_blank";link.rel="noopener noreferrer";link.textContent="Conversar pelo WhatsApp";contact.append(document.createTextNode(" — "),link);}
+      article.appendChild(contact);
     }
-    list.appendChild(article);
+    article.append(media);
+    const date=document.createElement("small");date.textContent="Publicado em: "+formatDate(item.created_at);article.appendChild(date);
+    const actions=document.createElement("div");actions.className="item-actions";
+    if(item.owner_id===currentUser.id){
+      const edit=document.createElement("button");edit.type="button";edit.textContent="Editar";edit.addEventListener("click",()=>editOpportunity(item));
+      const stateSelect=document.createElement("select");stateSelect.style.width="auto";stateSelect.style.margin="0";stateSelect.innerHTML='<option value="active">Ativa</option><option value="paused">Pausada</option><option value="completed">Concluída</option>';stateSelect.value=item.status||"active";stateSelect.addEventListener("change",()=>updateOpportunityStatus(item,stateSelect.value));
+      const remove=document.createElement("button");remove.className="delete";remove.textContent="Excluir";remove.addEventListener("click",()=>deleteOpportunity(item));
+      actions.append(edit,stateSelect,remove);
+    } else {
+      const fav=document.createElement("button");fav.className="favorite-btn";fav.type="button";fav.textContent=favoriteIds.has(String(item.id))?"★ Favorito":"☆ Favoritar";fav.addEventListener("click",()=>toggleFavorite(item,fav));
+      const report=document.createElement("button");report.className="report-btn";report.type="button";report.textContent="Denunciar";report.addEventListener("click",()=>reportOpportunity(item));
+      const block=document.createElement("button");block.className="secondary";block.type="button";block.textContent="Bloquear usuário";block.addEventListener("click",()=>blockUser(item));
+      actions.append(fav,report,block);
+    }
+    article.appendChild(actions);list.appendChild(article);
+    if(item.owner_id!==currentUser.id) sb.from("opportunity_views").upsert({viewer_id:currentUser.id,opportunity_id:item.id},{onConflict:"viewer_id,opportunity_id",ignoreDuplicates:true});
   });
+}
+
+async function editOpportunity(item) {
+  const title=prompt("Título da oportunidade:",item.title); if(title===null)return;
+  const description=prompt("Descrição:",item.description||""); if(description===null)return;
+  const contact=prompt("WhatsApp (DDD + número; deixe vazio para remover):",item.whatsapp_contact||""); if(contact===null)return;
+  const category=prompt("Categoria (Emprego, Serviços, Produtos, Eventos, Parcerias, Doações, Imóveis, Veículos ou Outros):",item.category||"Outros"); if(category===null)return;
+  const allowed=["Emprego","Serviços","Produtos","Eventos","Parcerias","Doações","Imóveis","Veículos","Outros"];
+  if(!title.trim()) {alert("Informe um título.");return;}
+  const {error}=await sb.from("opportunities").update({title:title.trim(),description:description.trim(),whatsapp_contact:contact.trim(),category:allowed.includes(category.trim())?category.trim():"Outros"}).eq("id",item.id).eq("owner_id",currentUser.id);
+  if(error){alert("Não foi possível editar: "+error.message);return;}
+  await loadOpportunities();
+}
+async function updateOpportunityStatus(item,status) {
+  const {error}=await sb.from("opportunities").update({status}).eq("id",item.id).eq("owner_id",currentUser.id);
+  if(error){alert("Não foi possível alterar o status: "+error.message);await loadOpportunities();return;}
+  await loadOpportunities();
+}
+async function toggleFavorite(item,button) {
+  const exists=favoriteIds.has(String(item.id));
+  const result=exists?await sb.from("opportunity_favorites").delete().eq("user_id",currentUser.id).eq("opportunity_id",item.id):await sb.from("opportunity_favorites").insert({user_id:currentUser.id,opportunity_id:item.id});
+  if(result.error){alert("Não foi possível atualizar favoritos: "+result.error.message);return;}
+  if(exists)favoriteIds.delete(String(item.id));else favoriteIds.add(String(item.id));
+  button.textContent=exists?"☆ Favoritar":"★ Favorito";if(feedMode==="favorites")renderFilteredOpportunities();
+}
+async function reportOpportunity(item) {
+  const reason=prompt("Motivo da denúncia (golpe, conteúdo impróprio, informação falsa ou outro):");if(!reason||!reason.trim())return;
+  const details=prompt("Detalhes adicionais (opcional):")||"";
+  const {error}=await sb.from("opportunity_reports").insert({reporter_id:currentUser.id,opportunity_id:item.id,reason:reason.trim(),details});
+  if(error){alert("Não foi possível enviar a denúncia: "+error.message);return;}
+  alert("Denúncia enviada para análise.");
+}
+async function blockUser(item) {
+  if(!confirm("Bloquear este usuário? As oportunidades dele deixarão de aparecer para você."))return;
+  const {error}=await sb.from("user_blocks").insert({blocker_id:currentUser.id,blocked_id:item.owner_id});
+  if(error){alert("Não foi possível bloquear: "+error.message);return;}
+  await loadOpportunities();
+}
+async function loadNotificationPreferences() {
+  const {data}=await sb.from("notification_preferences").select("*").eq("user_id",currentUser.id).maybeSingle();
+  $("notificationsEnabled").checked=data?.enabled ?? true;
+  const {data:notes}=await sb.from("user_notifications").select("id,message,created_at,read_at").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(20);
+  const holder=$("notificationList");holder.innerHTML="";
+  (notes||[]).forEach(note=>{const p=document.createElement("p");p.textContent=note.message+" · "+formatDate(note.created_at);holder.appendChild(p);});
+}
+$("saveNotifications").addEventListener("click",async()=>{
+  const {error}=await sb.from("notification_preferences").upsert({user_id:currentUser.id,enabled:$("notificationsEnabled").checked,updated_at:new Date().toISOString()});
+  alert(error?"Não foi possível salvar: "+error.message:"Preferências de notificação salvas.");
+});
+async function loadAdminReports() {
+  const holder=$("adminReports");holder.textContent="Carregando denúncias...";
+  const {data,error}=await sb.from("opportunity_reports").select("id,reason,details,status,created_at,opportunity_id").order("created_at",{ascending:false}).limit(100);
+  if(error){holder.textContent="Não foi possível carregar denúncias: "+error.message;return;}
+  holder.innerHTML="";
+  (data||[]).forEach(report=>{const row=document.createElement("div");row.className="item";row.textContent="Publicação #"+report.opportunity_id+" — "+report.reason+" — "+report.status+" — "+(report.details||"");const done=document.createElement("button");done.textContent="Marcar como analisada";done.addEventListener("click",async()=>{const r=await sb.from("opportunity_reports").update({status:"reviewed"}).eq("id",report.id);if(r.error)alert(r.error.message);else loadAdminReports();});row.appendChild(done);holder.appendChild(row);});
+  if(!data?.length)holder.textContent="Nenhuma denúncia recebida.";
 }
 
 async function deleteOpportunity(item) {
   if (!confirm("Deseja excluir esta publicação?")) return;
   const { error } = await sb.from("opportunities").delete().eq("id", item.id);
-  if (error) {
-    alert("Não foi possível excluir: " + error.message);
-    return;
-  }
+  if (error) { alert("Não foi possível excluir: " + error.message); return; }
   await loadOpportunities();
 }
 
