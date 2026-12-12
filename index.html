@@ -365,6 +365,7 @@ async function updateAuthUI() {
   $("authTitle").classList.toggle("hidden", !!currentUser);
   if (!currentUser) showAuthPanel("login");
   $("publishCard").classList.toggle("hidden", !currentUser);
+  $("analyticsPanel").classList.toggle("hidden", !currentUser);
   $("profileMenuWrap").classList.toggle("hidden", !currentUser);
   if (!currentUser) { $("profileDropdown").classList.add("hidden"); $("profileMenuButton").setAttribute("aria-expanded", "false"); }
   if (currentUser) {
