@@ -46,6 +46,7 @@ button:disabled{opacity:.5}
 .state-autocomplete{position:relative}.state-suggestions{position:absolute;z-index:30;top:calc(100% - 12px);left:0;right:0;max-height:240px;overflow-y:auto;background:#fff;border:1px solid #ccd5df;border-radius:8px;box-shadow:0 5px 14px #0002}.state-suggestions button{display:block;width:100%;text-align:left;background:#fff;color:#17283b;border-radius:0;padding:11px 13px;font-size:15px;font-weight:normal;border-bottom:1px solid #edf0f3}.state-suggestions button:hover,.city-suggestions button:hover{background:#edf4fb}.city-autocomplete{position:relative}.city-suggestions{position:absolute;z-index:30;top:calc(100% - 12px);left:0;right:0;max-height:240px;overflow-y:auto;background:#fff;border:1px solid #ccd5df;border-radius:8px;box-shadow:0 5px 14px #0002}.city-suggestions button{display:block;width:100%;text-align:left;background:#fff;color:#17283b;border-radius:0;padding:11px 13px;font-size:15px;font-weight:normal;border-bottom:1px solid #edf0f3}.city-selected{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 12px}.selection-chip{display:inline-flex;align-items:center;gap:4px;background:#edf4fb;color:#234;padding:6px 9px;border-radius:18px;font-size:13px}.selection-chip button{background:transparent;color:#b83232;border:0;border-radius:0;width:auto;height:auto;min-width:0;padding:0 1px;line-height:1;font-size:14px;font-weight:bold;cursor:pointer}.selection-chips{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 12px}
 .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 footer{text-align:center;padding:20px;color:#718096;font-size:12px}
+.analytics-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 18px}.analytics-stat{background:#edf4fb;border-radius:10px;padding:14px;text-align:center}.analytics-stat strong{display:block;font-size:24px;color:#1264a3}.analytics-stat span{font-size:12px;color:#536579}.analytics-row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 0;border-top:1px solid #e2e7ed}.analytics-row strong{display:block}.analytics-row small{color:#718096}@media(max-width:520px){.analytics-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.analytics-stat{padding:10px 5px}.analytics-stat strong{font-size:20px}.analytics-stat span{font-size:11px}}
 .region-profile{margin-top:14px;padding:12px;border:1px solid #d9e2ec;border-radius:8px}.region-profile label{display:block;margin-bottom:6px}.region-profile select{margin-bottom:8px}.region-profile small{display:block;margin-top:8px}.feed-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.feed-tools input,.feed-tools select{margin:0}.item-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.item-actions button{padding:8px 11px;font-size:13px}.favorite-btn{background:#edf4fb;color:#1264a3}.report-btn{background:#fff0f0;color:#a22}.status-active{color:#18794e}.status-paused{color:#9a6700}.status-completed{color:#536579}.legal-text{font-size:13px;line-height:1.5;color:#536579}
 </style>
 </head>
@@ -150,6 +151,19 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 <p><small>Escolha apenas fotos e vídeos que deseja compartilhar publicamente.</small></p>
 <button id="publishButton" type="submit">PUBLICAR</button>
 </form>
+</section>
+
+<section class="card hidden" id="analyticsPanel">
+<h2>Desempenho das minhas divulgações</h2>
+<p class="legal-text">Acompanhe o alcance das suas publicações e os contatos iniciados pelo WhatsApp.</p>
+<div class="analytics-grid">
+<div class="analytics-stat"><strong id="analyticsViews">0</strong><span>Visualizações</span></div>
+<div class="analytics-stat"><strong id="analyticsContacts">0</strong><span>Contatos WhatsApp</span></div>
+<div class="analytics-stat"><strong id="analyticsPosts">0</strong><span>Publicações</span></div>
+</div>
+<h3>Publicações com maior alcance</h3>
+<div id="analyticsTop"><p class="empty">Carregando desempenho...</p></div>
+<small class="legal-text">Os contatos representam pessoas únicas que tocaram no botão do WhatsApp em cada publicação. A contagem começa após esta atualização.</small>
 </section>
 
 <section class="card">
@@ -643,7 +657,7 @@ async function loadOpportunities() {
   list.className = "empty";
   list.textContent = "Carregando oportunidades...";
   const [postsResult, favoritesResult, blocksResult] = await Promise.all([
-    sb.from("opportunities").select("id, owner_id, author_name, title, description, whatsapp_contact, category, status, views_count, media_url, target_regions, target_cities, created_at").order("created_at", {ascending:false}),
+    sb.from("opportunities").select("id, owner_id, author_name, title, description, whatsapp_contact, category, status, views_count, whatsapp_clicks_count, media_url, target_regions, target_cities, created_at").order("created_at", {ascending:false}),
     sb.from("opportunity_favorites").select("opportunity_id").eq("user_id", currentUser.id),
     sb.from("user_blocks").select("blocked_id").eq("blocker_id", currentUser.id)
   ]);
@@ -657,10 +671,40 @@ async function loadOpportunities() {
   $("notificationPanel").classList.remove("hidden");
   $("adminPanel").classList.toggle("hidden", currentUser.app_metadata?.role !== "admin");
   if (currentUser.app_metadata?.role === "admin") loadAdminReports();
+  $("analyticsPanel").classList.remove("hidden");
+  await loadAnalytics();
   renderFilteredOpportunities();
   try { await loadNotificationPreferences(); } catch (error) {
     $("notificationList").textContent = "Não foi possível carregar as notificações.";
   }
+}
+
+async function loadAnalytics() {
+  if (!currentUser) return;
+  const holder = $("analyticsTop");
+  const ownPosts = cachedOpportunities.filter(item => item.owner_id === currentUser.id);
+  const totalViews = ownPosts.reduce((sum, item) => sum + Number(item.views_count || 0), 0);
+  const totalContacts = ownPosts.reduce((sum, item) => sum + Number(item.whatsapp_clicks_count || 0), 0);
+  $("analyticsViews").textContent = totalViews.toLocaleString("pt-BR");
+  $("analyticsContacts").textContent = totalContacts.toLocaleString("pt-BR");
+  $("analyticsPosts").textContent = ownPosts.length.toLocaleString("pt-BR");
+  const ranked = [...ownPosts].sort((a,b) => Number(b.views_count || 0) - Number(a.views_count || 0) || Number(b.whatsapp_clicks_count || 0) - Number(a.whatsapp_clicks_count || 0)).slice(0,5);
+  holder.innerHTML = "";
+  if (!ranked.length) { holder.innerHTML = '<p class="empty">Você ainda não tem publicações para analisar.</p>'; return; }
+  ranked.forEach(item => {
+    const row = document.createElement("div");
+    row.className = "analytics-row";
+    const name = document.createElement("div");
+    const strong = document.createElement("strong");
+    strong.textContent = item.title || "Publicação sem título";
+    const small = document.createElement("small");
+    small.textContent = (Number(item.views_count || 0)).toLocaleString("pt-BR") + " visualizações";
+    name.append(strong, small);
+    const contact = document.createElement("strong");
+    contact.textContent = (Number(item.whatsapp_clicks_count || 0)).toLocaleString("pt-BR") + " contatos";
+    row.append(name, contact);
+    holder.appendChild(row);
+  });
 }
 
 function renderFilteredOpportunities() {
@@ -719,7 +763,7 @@ function renderOpportunities(items) {
     if (item.whatsapp_contact) {
       const contact=document.createElement("p"); contact.textContent="Contato: WhatsApp "+item.whatsapp_contact;
       const digits=String(item.whatsapp_contact).replace(/\D/g,"");
-      if(digits){const link=document.createElement("a");link.href="https://wa.me/"+(digits.startsWith("55")?digits:"55"+digits);link.target="_blank";link.rel="noopener noreferrer";link.textContent="Conversar pelo WhatsApp";contact.append(document.createTextNode(" — "),link);}
+      if(digits){const link=document.createElement("a");link.href="https://wa.me/"+(digits.startsWith("55")?digits:"55"+digits);link.target="_blank";link.rel="noopener noreferrer";link.textContent="Conversar pelo WhatsApp";link.addEventListener("click",()=>{sb.from("opportunity_contact_clicks").upsert({viewer_id:currentUser.id,opportunity_id:item.id},{onConflict:"viewer_id,opportunity_id",ignoreDuplicates:true}).then(({error})=>{if(!error)setTimeout(loadOpportunities,700);});});contact.append(document.createTextNode(" — "),link);}
       article.appendChild(contact);
     }
     article.append(media);
