@@ -70,7 +70,7 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 </header>
 <main>
 <section class="card" id="authCard">
-<h2 id="authTitle">Acesse sua conta</h2>
+<h2 id="authTitle" class="hidden">Acesse sua conta</h2>
 <div id="authMessage" class="notice hidden" role="status"></div>
 <div id="loginPanel">
 <form id="loginForm">
@@ -102,7 +102,6 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 <button id="backFromSignup" class="secondary" type="button" style="margin-top:10px">VOLTAR AO LOGIN</button>
 </div>
 <div id="signedIn" class="hidden">
-<p id="welcome"></p>
 <p id="emailStatus" class="notice"></p>
 <button id="resendSignedInConfirmationButton" class="secondary hidden" type="button">REENVIAR CONFIRMAÇÃO DE E-MAIL</button>
 <div class="edit-fields hidden" id="editDataPanel">
@@ -349,13 +348,12 @@ async function updateAuthUI() {
   $("loginPanel").classList.toggle("hidden", !!currentUser);
   $("signupPanel").classList.add("hidden");
   $("signedIn").classList.toggle("hidden", !currentUser);
+  $("authTitle").classList.toggle("hidden", !!currentUser);
   if (!currentUser) showAuthPanel("login");
   $("publishCard").classList.toggle("hidden", !currentUser);
   $("profileMenuWrap").classList.toggle("hidden", !currentUser);
   if (!currentUser) { $("profileDropdown").classList.add("hidden"); $("profileMenuButton").setAttribute("aria-expanded", "false"); }
   if (currentUser) {
-    const name = currentUser.user_metadata?.full_name || currentUser.email || "usuário";
-    $("welcome").textContent = "Você está conectado como " + name + ".";
     $("editFullName").value = currentUser.user_metadata?.full_name || "";
     $("editBirthDate").value = currentUser.user_metadata?.birth_date || "";
     $("editPhone").value = currentUser.user_metadata?.phone || "";
