@@ -198,7 +198,7 @@ function renderStateChips() {
 $("publishStateChips").addEventListener("click",async e=>{const b=e.target.closest("[data-remove-state]");if(!b)return;const cb=$("stateChoices").querySelector('input[value="'+b.dataset.removeState+'"]');if(cb)cb.checked=false;await refreshPublishCities();renderStateChips();});
 $("profileStateChips").addEventListener("click",()=>{$("profileState").value="";profileStateCode=null;profileCityName=null;$("profileStateSearch").value="";$("profileCitySearch").value="";$("profileCity").value="";$("profileCityWrap").classList.add("hidden");$("profileCityChips").innerHTML="";renderStateChips();});
 function renderCityChips(summary,select,uf) {
-  summary.innerHTML=Array.from(select.selectedOptions).filter(o=>o.value.trim()!=="").map(o=>'<span class="selection-chip">'+o.value+", "+uf+' <button type="button" data-remove-city="'+o.value.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" aria-label="Remover cidade">×</button></span>').join("");
+  summary.innerHTML=Array.from(select.selectedOptions).filter(o=>o.value.trim()!=="").map(o=>'<span class="selection-chip">'+o.value+' <button type="button" data-remove-city="'+o.value.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" aria-label="Remover cidade">×</button></span>').join("");
   summary.querySelectorAll("[data-remove-city]").forEach(b=>b.addEventListener("click",()=>{const o=Array.from(select.options).find(x=>x.value===b.dataset.removeCity);if(o)o.selected=false;if(!select.multiple){const field=summary.parentElement.querySelector("input");if(field)field.value="";}renderCityChips(summary,select,uf);}));
 }
 async function getCities(uf) {
@@ -219,14 +219,14 @@ function setupCitySearch(input, list, select, uf, multiple=false, summary=null) 
     matches = cities.filter(city => !q || city.toLocaleLowerCase("pt-BR").includes(q));
     list.innerHTML = matches.map((city,i) => {
       const option = Array.from(select.options).find(o => o.value === city);
-      return `<button type="button" data-index="${i}">${city}, ${input.dataset.cityUf}${multiple && option?.selected ? " ✓" : ""}</button>`;
+      return `<button type="button" data-index="${i}">${city}${multiple && option?.selected ? " ✓" : ""}</button>`;
     }).join("");
     list.classList.toggle("hidden", !matches.length); active = -1;
   };
   const choose = i => {
     const city = matches[i]; if (!city) return;
     const option = Array.from(select.options).find(o => o.value === city);
-    if (option) { if (multiple) option.selected = !option.selected; else { select.value = city; input.value = city + ", " + input.dataset.cityUf; } }
+    if (option) { if (multiple) option.selected = !option.selected; else { select.value = city; input.value = city; } }
     if (multiple) { input.value = ""; if (summary) renderCityChips(summary,select,input.dataset.cityUf); render(); }
     else { if (summary) renderCityChips(summary,select,input.dataset.cityUf); hide(); }
   };
@@ -603,7 +603,7 @@ async function loadProfileState() {
   if (profileStateCode) {
     $("profileCityWrap").classList.remove("hidden");
     await fillCitySelect($("profileCity"), profileStateCode, profileCityName || "");
-    $("profileCitySearch").value = profileCityName ? profileCityName + ", " + profileStateCode : "";
+    $("profileCitySearch").value = profileCityName || "";
     setupCitySearch($("profileCitySearch"), $("profileCityOptions"), $("profileCity"), profileStateCode, false, $("profileCityChips"));
     $("profileCitySearch").disabled = false;
     if (profileCityName) { $("profileCity").value=profileCityName; renderCityChips($("profileCityChips"), $("profileCity"), profileStateCode); }
