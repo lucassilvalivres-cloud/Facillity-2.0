@@ -750,7 +750,7 @@ async function editOpportunity(item) {
   const allowed=["Emprego","Serviços","Produtos","Eventos","Parcerias","Doações","Imóveis","Veículos","Outros"];
   if(!title.trim()) {alert("Informe um título.");return;}
   const target_regions=statesText.split(",").map(x=>x.trim().toUpperCase()).filter(x=>/^[A-Z]{2}$/.test(x));
-  const target_cities=citiesText.split(",").map(x=>x.trim()).filter(x=>/^[A-Z]{2}\\|.+/.test(x));
+  const target_cities=citiesText.split(",").map(x=>x.trim()).filter(x=>/^[A-Z]{2}\|.+/.test(x));
   const {error}=await sb.from("opportunities").update({title:title.trim(),description:description.trim(),whatsapp_contact:contact.trim(),category:allowed.includes(category.trim())?category.trim():"Outros",target_regions:target_regions.length?target_regions:["BR"],target_cities}).eq("id",item.id).eq("owner_id",currentUser.id);
   if(error){alert("Não foi possível editar: "+error.message);return;}
   await loadOpportunities();
