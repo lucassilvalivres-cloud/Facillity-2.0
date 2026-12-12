@@ -164,7 +164,7 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 <div class="actions hidden" id="feedTabs"><button type="button" id="allPostsButton">Todas as oportunidades</button><button type="button" class="secondary" id="myPostsButton">Minhas publicações</button><button type="button" class="secondary" id="favoritesButton">Favoritos</button></div>
 <div id="list" class="empty">Entre na sua conta para visualizar as oportunidades.</div>
 </section>
-<section class="card hidden" id="notificationPanel"><h2>Notificações de oportunidades</h2><label><input id="notificationsEnabled" type="checkbox" checked style="width:auto"> Quero receber avisos de novas oportunidades</label><button id="saveNotifications" type="button" class="secondary">Salvar preferências</button><div id="notificationList"></div></section>
+<section class="card hidden" id="notificationPanel"><h2>Notificações de oportunidades</h2><label><input id="notificationsEnabled" type="checkbox" checked style="width:auto"> Quero receber avisos de novas oportunidades</label><label for="notificationStates">Estados de interesse (siglas separadas por vírgula; vazio = todos)</label><input id="notificationStates" placeholder="Ex.: MG, SP, RJ"><label for="notificationCategories">Categorias de interesse (separadas por vírgula; vazio = todas)</label><input id="notificationCategories" placeholder="Ex.: Emprego, Serviços"><button id="saveNotifications" type="button" class="secondary">Salvar preferências</button><div id="notificationList"></div></section>
 <section class="card hidden" id="adminPanel"><h2>Painel administrativo</h2><p>Denúncias recebidas</p><div id="adminReports"></div></section>
 <section class="card"><h2>Privacidade e segurança</h2><p class="legal-text">Compartilhe apenas informações necessárias. Seu WhatsApp ficará visível nas publicações em que você o informar. Não publique senhas, documentos ou dados financeiros.</p><details><summary>Termos de uso</summary><p class="legal-text">Use o Facillity 2.0 de forma legal e respeitosa. Você é responsável pelo conteúdo que publica. Não são permitidos golpes, discriminação, conteúdo ilegal ou informações enganosas. Publicações podem ser removidas após análise de denúncias.</p></details><details><summary>Política de privacidade</summary><p class="legal-text">O Facillity 2.0 utiliza os dados de cadastro e localização para oferecer os recursos da plataforma. O contato de WhatsApp é exibido publicamente somente quando informado na publicação. Não compartilhe dados sensíveis.</p></details></section>
 </main>
@@ -369,6 +369,7 @@ async function updateAuthUI() {
   } else {
     $("list").className = "empty";
     $("list").textContent = "Entre na sua conta para visualizar as oportunidades.";
+    ["feedTools","feedTabs","notificationPanel","adminPanel"].forEach(id => $(id).classList.add("hidden"));
   }
 }
 
@@ -744,9 +745,13 @@ async function editOpportunity(item) {
   const description=prompt("Descrição:",item.description||""); if(description===null)return;
   const contact=prompt("WhatsApp (DDD + número; deixe vazio para remover):",item.whatsapp_contact||""); if(contact===null)return;
   const category=prompt("Categoria (Emprego, Serviços, Produtos, Eventos, Parcerias, Doações, Imóveis, Veículos ou Outros):",item.category||"Outros"); if(category===null)return;
+  const statesText=prompt("Estados para divulgação (siglas separadas por vírgula):",(item.target_regions||[]).join(", ")); if(statesText===null)return;
+  const citiesText=prompt("Cidades no formato UF|Cidade, separadas por vírgula:",(item.target_cities||[]).join(", ")); if(citiesText===null)return;
   const allowed=["Emprego","Serviços","Produtos","Eventos","Parcerias","Doações","Imóveis","Veículos","Outros"];
   if(!title.trim()) {alert("Informe um título.");return;}
-  const {error}=await sb.from("opportunities").update({title:title.trim(),description:description.trim(),whatsapp_contact:contact.trim(),category:allowed.includes(category.trim())?category.trim():"Outros"}).eq("id",item.id).eq("owner_id",currentUser.id);
+  const target_regions=statesText.split(",").map(x=>x.trim().toUpperCase()).filter(x=>/^[A-Z]{2}$/.test(x));
+  const target_cities=citiesText.split(",").map(x=>x.trim()).filter(x=>/^[A-Z]{2}\\|.+/.test(x));
+  const {error}=await sb.from("opportunities").update({title:title.trim(),description:description.trim(),whatsapp_contact:contact.trim(),category:allowed.includes(category.trim())?category.trim():"Outros",target_regions:target_regions.length?target_regions:["BR"],target_cities}).eq("id",item.id).eq("owner_id",currentUser.id);
   if(error){alert("Não foi possível editar: "+error.message);return;}
   await loadOpportunities();
 }
@@ -778,12 +783,16 @@ async function blockUser(item) {
 async function loadNotificationPreferences() {
   const {data}=await sb.from("notification_preferences").select("*").eq("user_id",currentUser.id).maybeSingle();
   $("notificationsEnabled").checked=data?.enabled ?? true;
+  $("notificationStates").value=(data?.state_codes||[]).join(", ");
+  $("notificationCategories").value=(data?.categories||[]).join(", ");
   const {data:notes}=await sb.from("user_notifications").select("id,message,created_at,read_at").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(20);
   const holder=$("notificationList");holder.innerHTML="";
   (notes||[]).forEach(note=>{const p=document.createElement("p");p.textContent=note.message+" · "+formatDate(note.created_at);holder.appendChild(p);});
 }
 $("saveNotifications").addEventListener("click",async()=>{
-  const {error}=await sb.from("notification_preferences").upsert({user_id:currentUser.id,enabled:$("notificationsEnabled").checked,updated_at:new Date().toISOString()});
+  const state_codes=$("notificationStates").value.split(",").map(x=>x.trim().toUpperCase()).filter(x=>/^[A-Z]{2}$/.test(x));
+  const categories=$("notificationCategories").value.split(",").map(x=>x.trim()).filter(Boolean);
+  const {error}=await sb.from("notification_preferences").upsert({user_id:currentUser.id,enabled:$("notificationsEnabled").checked,state_codes,categories,updated_at:new Date().toISOString()});
   alert(error?"Não foi possível salvar: "+error.message:"Preferências de notificação salvas.");
 });
 async function loadAdminReports() {
