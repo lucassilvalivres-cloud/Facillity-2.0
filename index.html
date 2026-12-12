@@ -362,7 +362,9 @@ async function updateAuthUI() {
     $("emailStatus").textContent = emailConfirmed ? "" : "Seu e-mail ainda não foi confirmado.";
     $("emailStatus").classList.toggle("hidden", emailConfirmed);
     $("resendSignedInConfirmationButton").classList.toggle("hidden", emailConfirmed);
-    await loadProfileState();
+    try { await loadProfileState(); } catch (error) {
+      $("profileStateStatus").textContent = "Não foi possível carregar sua localização.";
+    }
     await loadOpportunities();
   } else {
     $("list").className = "empty";
@@ -656,8 +658,10 @@ async function loadOpportunities() {
   $("notificationPanel").classList.remove("hidden");
   $("adminPanel").classList.toggle("hidden", currentUser.app_metadata?.role !== "admin");
   if (currentUser.app_metadata?.role === "admin") loadAdminReports();
-  await loadNotificationPreferences();
   renderFilteredOpportunities();
+  try { await loadNotificationPreferences(); } catch (error) {
+    $("notificationList").textContent = "Não foi possível carregar as notificações.";
+  }
 }
 
 function renderFilteredOpportunities() {
