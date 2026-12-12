@@ -656,7 +656,7 @@ let blockedUserIds = new Set();
 async function loadOpportunities() {
   const list = $("list");
   list.className = "empty";
-  list.textContent = "Carregando oportunidades...";
+  list.textContent = "Carregando divulgações...";
   const [postsResult, favoritesResult, blocksResult] = await Promise.all([
     sb.from("opportunities").select("id, owner_id, author_name, title, description, whatsapp_contact, category, status, views_count, whatsapp_clicks_count, media_url, target_regions, target_cities, created_at").order("created_at", {ascending:false}),
     sb.from("opportunity_favorites").select("opportunity_id").eq("user_id", currentUser.id),
