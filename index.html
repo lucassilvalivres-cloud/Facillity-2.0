@@ -648,8 +648,7 @@ async function loadOpportunities() {
     sb.from("user_blocks").select("blocked_id").eq("blocker_id", currentUser.id)
   ]);
   if (postsResult.error) { list.textContent = "Não foi possível carregar as oportunidades: " + postsResult.error.message; return; }
-  if (favoritesResult.error) { list.textContent = "Não foi possível carregar favoritos: " + favoritesResult.error.message; return; }
-  if (blocksResult.error) { list.textContent = "Não foi possível carregar bloqueios: " + blocksResult.error.message; return; }
+  // Favoritos e bloqueios são recursos auxiliares: falhas neles não podem ocultar o mural.
   favoriteIds = new Set((favoritesResult.data || []).map(row => String(row.opportunity_id)));
   blockedUserIds = new Set((blocksResult.data || []).map(row => row.blocked_id));
   cachedOpportunities = (postsResult.data || []).filter(item => item.owner_id === currentUser.id || (item.status === "active" && !blockedUserIds.has(item.owner_id)));
