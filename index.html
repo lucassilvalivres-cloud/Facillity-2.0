@@ -781,6 +781,34 @@ function renderOpportunities(items) {
       const block=document.createElement("button");block.className="secondary";block.type="button";block.textContent="Bloquear usuário";block.addEventListener("click",()=>blockUser(item));
       actions.append(fav,report,block);
     }
+    const shareText = (item.title || "Divulgação no Facillity 2.0") + "\n" + (item.description || "") + "\nVeja no Facillity 2.0: " + window.location.origin + window.location.pathname;
+    const shareUrl = "https://wa.me/?text=" + encodeURIComponent(shareText);
+    const whatsappShare = document.createElement("button");
+    whatsappShare.type = "button"; whatsappShare.textContent = "Compartilhar no WhatsApp";
+    whatsappShare.style.background = "#16834a";
+    whatsappShare.addEventListener("click", () => window.open(shareUrl, "_blank", "noopener,noreferrer"));
+    const facebookShare = document.createElement("button");
+    facebookShare.type = "button"; facebookShare.textContent = "Compartilhar no Facebook";
+    facebookShare.style.background = "#1877f2";
+    facebookShare.addEventListener("click", () => window.open("https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(window.location.origin + window.location.pathname), "_blank", "noopener,noreferrer"));
+    const instagramShare = document.createElement("button");
+    instagramShare.type = "button"; instagramShare.textContent = "Compartilhar no Instagram";
+    instagramShare.style.background = "#a13c83";
+    instagramShare.addEventListener("click", async () => {
+      try {
+        if (navigator.share) {
+          await navigator.share({ title: item.title || "Divulgação no Facillity 2.0", text: shareText, url: window.location.origin + window.location.pathname });
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(shareText);
+          alert("Texto e link copiados. Abra o Instagram e cole em uma mensagem ou Story.");
+        } else {
+          prompt("Copie o texto para compartilhar no Instagram:", shareText);
+        }
+      } catch (error) {
+        if (error.name !== "AbortError") alert("Não foi possível abrir o compartilhamento. Tente copiar o link da divulgação.");
+      }
+    });
+    actions.append(whatsappShare, facebookShare, instagramShare);
     article.appendChild(actions);list.appendChild(article);
     if(item.owner_id!==currentUser.id) sb.from("opportunity_views").upsert({viewer_id:currentUser.id,opportunity_id:item.id},{onConflict:"viewer_id,opportunity_id",ignoreDuplicates:true});
   });
