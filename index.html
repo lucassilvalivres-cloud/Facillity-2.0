@@ -66,7 +66,7 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 <input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden">
 </div>
 <h1>FACILLITY 2.0</h1>
-<p>Conectando oportunidades</p>
+<p>Conectando pessoas e divulgações</p>
 </div>
 </header>
 <main>
@@ -132,12 +132,12 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 </section>
 
 <section class="card hidden" id="publishCard">
-<h2>Publicar oportunidade</h2>
+<h2>Criar divulgação</h2>
 <form id="publishForm">
-<label for="title">Título da oportunidade</label>
+<label for="title">Título da divulgação</label>
 <input id="title" required maxlength="150" placeholder="Ex.: Procuro profissional">
 <label for="description">Descrição</label>
-<textarea id="description" required maxlength="5000" placeholder="Descreva sua oportunidade..."></textarea>
+<textarea id="description" required maxlength="5000" placeholder="Descreva o que você deseja divulgar..."></textarea>
 <label for="whatsappContact">Contato: WhatsApp</label>
 <input id="whatsappContact" type="tel" inputmode="tel" maxlength="20" placeholder="DDD + número do WhatsApp (opcional)">
 <label for="category">Categoria</label>
@@ -167,21 +167,21 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 </section>
 
 <section class="card">
-<h2>Oportunidades</h2>
+<h2>Divulgações</h2>
 <div id="feedTools" class="feed-tools hidden">
-<input id="feedSearch" placeholder="Pesquisar oportunidade" aria-label="Pesquisar oportunidade">
+<input id="feedSearch" placeholder="Pesquisar divulgação" aria-label="Pesquisar divulgação">
 <select id="feedCategory"><option value="">Todas as categorias</option><option>Emprego</option><option>Serviços</option><option>Produtos</option><option>Eventos</option><option>Parcerias</option><option>Doações</option><option>Imóveis</option><option>Veículos</option><option>Outros</option></select>
 <input id="feedState" placeholder="Filtrar por estado (ex.: MG)" maxlength="2">
 <input id="feedCity" placeholder="Filtrar por cidade">
 </div>
-<div class="actions hidden" id="feedTabs"><button type="button" id="allPostsButton">Todas as oportunidades</button><button type="button" class="secondary" id="myPostsButton">Minhas publicações</button><button type="button" class="secondary" id="favoritesButton">Favoritos</button></div>
-<div id="list" class="empty">Entre na sua conta para visualizar as oportunidades.</div>
+<div class="actions hidden" id="feedTabs"><button type="button" id="allPostsButton">Todas as divulgações</button><button type="button" class="secondary" id="myPostsButton">Minhas publicações</button><button type="button" class="secondary" id="favoritesButton">Favoritos</button></div>
+<div id="list" class="empty">Entre na sua conta para visualizar as divulgações.</div>
 </section>
-<section class="card hidden" id="notificationPanel"><h2>Notificações de oportunidades</h2><label><input id="notificationsEnabled" type="checkbox" checked style="width:auto"> Quero receber avisos de novas oportunidades</label><label for="notificationStates">Estados de interesse (siglas separadas por vírgula; vazio = todos)</label><input id="notificationStates" placeholder="Ex.: MG, SP, RJ"><label for="notificationCategories">Categorias de interesse (separadas por vírgula; vazio = todas)</label><input id="notificationCategories" placeholder="Ex.: Emprego, Serviços"><button id="saveNotifications" type="button" class="secondary">Salvar preferências</button><div id="notificationList"></div></section>
+<section class="card hidden" id="notificationPanel"><h2>Notificações de divulgações</h2><label><input id="notificationsEnabled" type="checkbox" checked style="width:auto"> Quero receber avisos de novas divulgações</label><label for="notificationStates">Estados de interesse (siglas separadas por vírgula; vazio = todos)</label><input id="notificationStates" placeholder="Ex.: MG, SP, RJ"><label for="notificationCategories">Categorias de interesse (separadas por vírgula; vazio = todas)</label><input id="notificationCategories" placeholder="Ex.: Emprego, Serviços"><button id="saveNotifications" type="button" class="secondary">Salvar preferências</button><div id="notificationList"></div></section>
 <section class="card hidden" id="adminPanel"><h2>Painel administrativo</h2><p>Denúncias recebidas</p><div id="adminReports"></div></section>
 <section class="card"><h2>Privacidade e segurança</h2><p class="legal-text">Compartilhe apenas informações necessárias. Seu WhatsApp ficará visível nas publicações em que você o informar. Não publique senhas, documentos ou dados financeiros.</p><details><summary>Termos de uso</summary><p class="legal-text">Use o Facillity 2.0 de forma legal e respeitosa. Você é responsável pelo conteúdo que publica. Não são permitidos golpes, discriminação, conteúdo ilegal ou informações enganosas. Publicações podem ser removidas após análise de denúncias.</p></details><details><summary>Política de privacidade</summary><p class="legal-text">O Facillity 2.0 utiliza os dados de cadastro e localização para oferecer os recursos da plataforma. O contato de WhatsApp é exibido publicamente somente quando informado na publicação. Não compartilhe dados sensíveis.</p></details></section>
 </main>
-<footer>FACILLITY 2.0 — Plataforma de oportunidades</footer>
+<footer>FACILLITY 2.0 — Plataforma de divulgação</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -383,7 +383,7 @@ async function updateAuthUI() {
     await loadOpportunities();
   } else {
     $("list").className = "empty";
-    $("list").textContent = "Entre na sua conta para visualizar as oportunidades.";
+    $("list").textContent = "Entre na sua conta para visualizar as divulgações.";
     ["feedTools","feedTabs","notificationPanel","adminPanel"].forEach(id => $(id).classList.add("hidden"));
   }
 }
@@ -662,7 +662,7 @@ async function loadOpportunities() {
     sb.from("opportunity_favorites").select("opportunity_id").eq("user_id", currentUser.id),
     sb.from("user_blocks").select("blocked_id").eq("blocker_id", currentUser.id)
   ]);
-  if (postsResult.error) { list.textContent = "Não foi possível carregar as oportunidades: " + postsResult.error.message; return; }
+  if (postsResult.error) { list.textContent = "Não foi possível carregar as divulgações: " + postsResult.error.message; return; }
   // Favoritos e bloqueios são recursos auxiliares: falhas neles não podem ocultar o mural.
   favoriteIds = new Set((favoritesResult.data || []).map(row => String(row.opportunity_id)));
   blockedUserIds = new Set((blocksResult.data || []).map(row => row.blocked_id));
@@ -735,7 +735,7 @@ function renderOpportunities(items) {
   const list = $("list");
   list.innerHTML = "";
   list.className = "";
-  if (!items.length) { list.className = "empty"; list.textContent = "Nenhuma oportunidade encontrada com esses filtros."; return; }
+  if (!items.length) { list.className = "empty"; list.textContent = "Nenhuma divulgação encontrada com esses filtros."; return; }
   items.forEach(item => {
     const article = document.createElement("article");
     article.className = "item";
@@ -757,7 +757,7 @@ function renderOpportunities(items) {
     mediaList(item.media_url).forEach(url => {
       if (!url || typeof url !== "string") return;
       const element = url.match(/\.(mp4|webm|ogg)(\?|$)/i) ? document.createElement("video") : document.createElement("img");
-      if (element.tagName === "VIDEO") { element.controls=true; element.playsInline=true; } else element.alt="Mídia da oportunidade";
+      if (element.tagName === "VIDEO") { element.controls=true; element.playsInline=true; } else element.alt="Mídia da divulgação";
       element.src=url; media.appendChild(element);
     });
     article.append(author, document.createElement("br"), reach, document.createElement("br"), category, status, views, title, description);
@@ -787,7 +787,7 @@ function renderOpportunities(items) {
 }
 
 async function editOpportunity(item) {
-  const title=prompt("Título da oportunidade:",item.title); if(title===null)return;
+  const title=prompt("Título da divulgação:",item.title); if(title===null)return;
   const description=prompt("Descrição:",item.description||""); if(description===null)return;
   const contact=prompt("WhatsApp (DDD + número; deixe vazio para remover):",item.whatsapp_contact||""); if(contact===null)return;
   const category=prompt("Categoria (Emprego, Serviços, Produtos, Eventos, Parcerias, Doações, Imóveis, Veículos ou Outros):",item.category||"Outros"); if(category===null)return;
@@ -821,7 +821,7 @@ async function reportOpportunity(item) {
   alert("Denúncia enviada para análise.");
 }
 async function blockUser(item) {
-  if(!confirm("Bloquear este usuário? As oportunidades dele deixarão de aparecer para você."))return;
+  if(!confirm("Bloquear este usuário? As divulgações dele deixarão de aparecer para você."))return;
   const {error}=await sb.from("user_blocks").insert({blocker_id:currentUser.id,blocked_id:item.owner_id});
   if(error){alert("Não foi possível bloquear: "+error.message);return;}
   await loadOpportunities();
@@ -909,7 +909,7 @@ $("publishForm").addEventListener("submit", async event => {
     $("publishCityChoices").innerHTML = "";
     $("stateChoices").querySelectorAll("input").forEach(input => input.checked = false);
     await loadOpportunities();
-    alert("Oportunidade publicada com sucesso!");
+    alert("Divulgação publicada com sucesso!");
   } catch (error) {
     alert("Não foi possível publicar: " + (error.message || "verifique a conexão e as permissões do Supabase."));
   } finally {
