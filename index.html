@@ -138,6 +138,8 @@ footer{text-align:center;padding:20px;color:#718096;font-size:12px}
 <input id="title" required maxlength="150" placeholder="Ex.: Procuro profissional">
 <label for="description">Descrição</label>
 <textarea id="description" required maxlength="5000" placeholder="Descreva sua oportunidade..."></textarea>
+<label for="whatsappContact">Contato: WhatsApp</label>
+<input id="whatsappContact" type="tel" inputmode="tel" maxlength="20" placeholder="DDD + número do WhatsApp (opcional)">
 <label for="stateSearch">Estado para divulgação</label>
 <select id="targetMode" class="hidden"><option value="STATES">Selecionar estado</option></select>
 <div class="state-autocomplete"><input id="stateSearch" type="text" autocomplete="off" placeholder="Pesquisar ou digitar o estado"><div id="publishStateOptions" class="state-suggestions hidden"></div></div><div id="publishStateChips" class="selection-chips"></div><div id="stateChoices" class="hidden"></div>
@@ -623,7 +625,7 @@ async function loadOpportunities() {
   list.className = "empty";
   list.textContent = "Carregando oportunidades...";
   const { data, error } = await sb.from("opportunities")
-    .select("id, owner_id, author_name, title, description, media_url, target_regions, target_cities, created_at")
+    .select("id, owner_id, author_name, title, description, whatsapp_contact, media_url, target_regions, target_cities, created_at")
     .order("created_at", { ascending: false });
   if (error) {
     list.textContent = "Não foi possível carregar as oportunidades: " + error.message;
@@ -657,6 +659,20 @@ function renderOpportunities(items) {
     title.textContent = escapeText(item.title);
     const description = document.createElement("p");
     description.textContent = escapeText(item.description);
+    const contact = document.createElement("p");
+    if (item.whatsapp_contact) {
+      const digits = String(item.whatsapp_contact).replace(/\\D/g, "");
+      contact.textContent = "Contato: WhatsApp " + item.whatsapp_contact;
+      if (digits) {
+        const link = document.createElement("a");
+        link.href = "https://wa.me/" + (digits.startsWith("55") ? digits : "55" + digits);
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Conversar pelo WhatsApp";
+        contact.appendChild(document.createTextNode(" — "));
+        contact.appendChild(link);
+      }
+    }
     const media = document.createElement("div");
     media.className = "media";
     mediaList(item.media_url).forEach(url => {
@@ -673,7 +689,9 @@ function renderOpportunities(items) {
     });
     const date = document.createElement("small");
     date.textContent = "Publicado em: " + formatDate(item.created_at);
-    article.append(author, reach, title, description, media, date);
+    article.append(author, reach, title, description);
+    if (item.whatsapp_contact) article.appendChild(contact);
+    article.append(media, date);
     if (currentUser && item.owner_id === currentUser.id) {
       const remove = document.createElement("button");
       remove.className = "delete";
@@ -735,6 +753,7 @@ $("publishForm").addEventListener("submit", async event => {
       author_name: currentUser.user_metadata?.full_name || currentUser.email,
       title: $("title").value.trim(),
       description: $("description").value.trim(),
+      whatsapp_contact: $("whatsappContact").value.trim(),
       media_url: JSON.stringify(urls)
     });
     if (error) throw error;
